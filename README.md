@@ -8,7 +8,10 @@ the system** rather than the wording, and a live visualisation of what the agent
 > wholesale). The OMS is a generic mock written for this project. Every order, customer and stock
 > figure is synthetic, generated from a fixed seed.
 
-**Demo site:** static, no API key deployed: storefront, Agent Theater replays, eval report
+**Demo site:** static, no API key deployed. An interactive tour follows one order end to end
+(collection, product page, bag, checkout, confirmation), then three post-purchase moments where
+the agent steps in (fulfilment exception, "where is my order?", return with refund approval), each
+replayed from a real recorded run. Plus the eval report and a developer view of the raw events
 (see [Deploying the demo site](#deploying-the-demo-site)).
 
 ## Three use cases
@@ -41,6 +44,7 @@ customer / operator ──► agent loop: Claude Messages API, manual tool loop 
 | `agent/` | Agent loop, prompts (`agent/prompts/v*.md`), events, demos, Theater server |
 | `evals/` | 52 scenarios, graders, oracle replays, runner, LLM judge, reports |
 | `theater/` | Agent Theater front end (vanilla JS, no assets) and recordings |
+| `site_src/` | Demo site front end: shared stylesheet, sneaker illustrations, interactive tour |
 | `site/` | Generated static demo site (Vercel) |
 | `docs/` | ADRs, business case, security & governance, IT handover, Theater spec, video script |
 
@@ -104,7 +108,16 @@ published there, with the number of trials behind them. Until the first model ru
 published, `oracle.md` shows the reference solutions passing the harness (a check of the
 scenarios, not of the agent).
 
-## Agent Theater
+## Interactive tour
+
+`/demo` on the site. Chapter 1 is a working storefront whose availability comes from the synthetic
+OMS; checking out places Élise's order (MV-10482). Chapters 2 to 4 replay `theater/recordings/` in
+plain language: what the customer or operator sees on the left, each tool call turned into a
+readable step on the right, and the order card updating from the recorded `oms_state` events.
+"Technical details" reveals the exact tool inputs and results. Chapter 5 shows the latest eval
+figures, read from `evals/reports/latest.md`.
+
+## Agent Theater (developer view)
 
 A from-scratch visualisation of the event stream. Each tool call moves the agent to a station
 (Orders, Stock, Policies, Dispatch, Returns, Till, Supervisor, Notes). The side panel shows the
@@ -124,7 +137,7 @@ through the real OMS, no model). See [docs/theater_spec.md](docs/theater_spec.md
 ## Deploying the demo site
 
 ```bash
-make site           # regenerates site/ from the seed, recordings and reports
+make site           # regenerates site/ from site_src/, the seed, recordings and reports
 ```
 
 `site/` is plain static HTML (`vercel.json`: no build step). Import the repository in Vercel, or
