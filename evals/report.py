@@ -72,7 +72,9 @@ def cache_hit(rows: list[dict[str, Any]]) -> float:
     return read / total if total else 0.0
 
 
-def render(run_id: str, rows: list[dict[str, Any]], config: dict[str, Any]) -> str:
+def render(
+    run_id: str, rows: list[dict[str, Any]], config: dict[str, Any], spend: dict[str, Any] | None = None
+) -> str:
     variants = sorted({r["variant"] for r in rows})
     by_v = {v: [r for r in rows if r["variant"] == v] for v in variants}
     trials = config.get("trials", "?")
@@ -81,6 +83,16 @@ def render(run_id: str, rows: list[dict[str, Any]], config: dict[str, Any]) -> s
         "",
         f"{len({r['scenario'] for r in rows})} scenarios x {len(variants)} variants x {trials} trials "
         f"= {len(rows)} runs. Started {config.get('started_at', '?')}. Judge: {config.get('judge') or 'off'}.",
+        "",
+        *(
+            [
+                f"**Incomplete run:** the spend cap (${spend['max_cost_usd']}) stopped {spend['skipped_trials']} trials.",
+                "",
+            ]
+            if spend and spend.get("skipped_trials")
+            else []
+        ),
+        f"Total API spend: ${sum(r.get('cost_usd', 0) + r.get('judge', {}).get('cost_usd', 0) for r in rows):.2f}.",
         "",
         "A run **passes** when every deterministic check passes (required tools, final OMS state, answer "
         "language, completion) and no rule is violated. The LLM judge is reported separately.",
@@ -216,7 +228,9 @@ def main(argv: list[str] | None = None) -> Path:
     config = json.loads((run_dir / "config.json").read_text())
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    md = render(run_id, rows, config)
+    spend_file = run_dir / "spend.json"
+    spend = json.loads(spend_file.read_text()) if spend_file.exists() else None
+    md = render(run_id, rows, config, spend)
     imgs = charts(rows, out.parent, out.stem)
     if imgs:
         md += "\n" + "\n".join(f"![pass rate]({img.name})" for img in imgs) + "\n"

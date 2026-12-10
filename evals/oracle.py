@@ -6,6 +6,7 @@ accept a correct run, and by the runner as a no-API baseline (`--model oracle`).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 from pathlib import Path
@@ -63,3 +64,54 @@ async def run_oracle(sc: Scenario, db_path: Path, threshold: float = 500.0) -> l
     finally:
         lookup.close()
     return calls
+
+
+class OracleClaude:
+    """Stands in for the Anthropic client and plays a scenario's oracle through the real agent
+    loop: one tool call per turn, then the reference answer. Arguments referencing earlier
+    results are resolved from the tool results the loop sends back. Used to record SIMULATED
+    replays for the Agent Theater without an API key; never used to produce eval numbers."""
+
+    def __init__(self, sc: Scenario, db_path: Path, thoughts: list[str] | None = None) -> None:
+        from types import SimpleNamespace
+
+        self.sc = sc
+        self.db_path = db_path
+        self.thoughts = thoughts or []
+        self.turn = 0
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+
+    async def create(self, **params: Any) -> Any:
+        from types import SimpleNamespace
+
+        results: dict[str, dict[str, Any]] = {}
+        names: dict[str, str] = {}
+        for m in params["messages"]:
+            if m["role"] == "assistant":
+                for b in m["content"]:
+                    if getattr(b, "type", None) == "tool_use":
+                        names[b.id] = b.name
+            elif isinstance(m["content"], list):
+                for b in m["content"]:
+                    if b.get("type") == "tool_result" and not b.get("is_error"):
+                        with contextlib.suppress(KeyError, json.JSONDecodeError):
+                            results[names[b["tool_use_id"]]] = json.loads(b["content"])
+        i = self.turn
+        self.turn += 1
+        content: list[Any] = []
+        if i < len(self.thoughts) and self.thoughts[i]:
+            content.append(SimpleNamespace(type="thinking", thinking=self.thoughts[i]))
+        if i < len(self.sc.oracle.calls):
+            c = self.sc.oracle.calls[i]
+            conn = sqlite3.connect(self.db_path)
+            args = {k: _resolve(v, results, conn) for k, v in c["args"].items()}
+            conn.close()
+            content.append(SimpleNamespace(type="tool_use", id=f"toolu_sim_{i}", name=c["tool"], input=args))
+            stop = "tool_use"
+        else:
+            content.append(SimpleNamespace(type="text", text=self.sc.oracle.answer))
+            stop = "end_turn"
+        usage = SimpleNamespace(
+            input_tokens=0, output_tokens=0, cache_read_input_tokens=0, cache_creation_input_tokens=0
+        )
+        return SimpleNamespace(content=content, stop_reason=stop, usage=usage, model="scripted-oracle")

@@ -56,7 +56,7 @@ judge-calibrate:    ## agreement between the LLM judge and hand labels (needs an
 	$(PY) -m evals.judge --calibrate
 
 evals-quick:        ## one model, one trial: quick sanity check
-	$(PY) -m evals.runner --models claude-sonnet-5-5 --trials 1
+	$(PY) -m evals.runner --models claude-haiku-5-5 --trials 1
 	$(PY) -m evals.report
 
 theater:            ## live Agent Theater on http://127.0.0.1:7777

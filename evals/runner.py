@@ -1,6 +1,6 @@
 """Run the eval suite: variants (model x prompt version x caching) x scenarios x trials.
 
-    uv run python -m evals.runner                                   # defaults from .env
+    uv run python -m evals.runner                                   # Haiku, v1, 3 trials, $5 cap
     uv run python -m evals.runner --models claude-haiku-5-5,claude-sonnet-5-5 --prompts v1,v2 --trials 3
     uv run python -m evals.runner --scenarios uc3,adv-01 --trials 1
     uv run python -m evals.runner --models oracle                   # no API: reference solutions
@@ -131,6 +131,7 @@ async def run(
     run_dir: Path,
     client: Any | None = None,
     judge: Any | None = None,
+    max_cost: float | None = None,
 ) -> Path:
     run_dir.mkdir(parents=True, exist_ok=True)
     seed = run_dir / "seed.sqlite"
@@ -156,12 +157,16 @@ async def run(
     out = run_dir / "results.jsonl"
     sem = asyncio.Semaphore(concurrency)
     lock = asyncio.Lock()
-    done = 0
+    done = skipped = 0
+    spent = 0.0
     total = len(scenarios) * len(variants) * trials
 
     async def one(sc: Scenario, v: Variant, t: int) -> None:
-        nonlocal done
+        nonlocal done, skipped, spent
         async with sem:
+            if max_cost is not None and spent >= max_cost:
+                skipped += 1  # hard spend cap: stop starting new trials once it is reached
+                return
             try:
                 rec = await run_trial(sc, v, t, seed, run_dir, judge, client)
             except Exception as err:  # a crashed trial is a failed trial, never a silent gap
@@ -181,6 +186,7 @@ async def run(
                 }
         async with lock:
             done += 1
+            spent += rec.get("cost_usd", 0) + rec.get("judge", {}).get("cost_usd", 0)
             with out.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             mark = "PASS" if rec["passed"] else "FAIL"
@@ -191,18 +197,29 @@ async def run(
     first, rest = jobs[: len(variants)], jobs[len(variants) :]
     await asyncio.gather(*(one(*j) for j in first))
     await asyncio.gather(*(one(*j) for j in rest))
+    (run_dir / "spend.json").write_text(
+        json.dumps(
+            {"spent_usd": round(spent, 4), "max_cost_usd": max_cost, "skipped_trials": skipped}, indent=2
+        )
+    )
+    print(f"spent ${spent:.4f}" + (f" (cap ${max_cost:.2f}, {skipped} trials skipped)" if skipped else ""))
     return out
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--models", default=os.getenv("EVAL_MODELS", "claude-sonnet-5-5"))
+    p.add_argument("--models", default=os.getenv("EVAL_MODELS", "claude-haiku-5-5"))
     p.add_argument("--prompts", default=os.getenv("PROMPT_VERSION", "v1"))
     p.add_argument("--trials", type=int, default=3)
     p.add_argument("--scenarios", default=None, help="comma-separated ids or use cases (uc1, adversarial...)")
     p.add_argument("--concurrency", type=int, default=4)
     p.add_argument("--no-cache", action="store_true", help="also run each variant with prompt caching off")
-    p.add_argument("--no-judge", action="store_true")
+    p.add_argument(
+        "--judge", action="store_true", help="also grade answers with the LLM judge (Opus, extra cost)"
+    )
+    p.add_argument(
+        "--max-cost", type=float, default=5.0, help="hard spend cap in USD for this run (default 5)"
+    )
     p.add_argument("--yes", action="store_true", help="skip the cost confirmation")
     p.add_argument("--run-id", default=None)
     return p.parse_args(argv)
@@ -220,15 +237,17 @@ def main(argv: list[str] | None = None) -> None:
         variants += [Variant(v.model, v.prompt, caching=False) for v in variants if v.model != "oracle"]
     n = len(scenarios) * len(variants) * a.trials
     est = sum(EST_COST_PER_TRIAL.get(v.model, 0.1) for v in variants) * len(scenarios) * a.trials
-    use_judge = not a.no_judge and any(v.model != "oracle" for v in variants)
+    use_judge = a.judge and any(v.model != "oracle" for v in variants)
     if use_judge:
         est += 0.03 * n
     print(f"{len(scenarios)} scenarios x {len(variants)} variants x {a.trials} trials = {n} runs")
-    print(f"estimated cost: ~${est:.2f} (agent{' + judge' if use_judge else ''})")
+    print(f"estimated cost: ~${est:.2f} (agent{' + judge' if use_judge else ''}), hard cap ${a.max_cost:.2f}")
     if est > 0 and not a.yes and input("continue? [y/N] ").strip().lower() != "y":
         return
     run_id = a.run_id or datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    out = asyncio.run(run(scenarios, variants, a.trials, a.concurrency, use_judge, RUNS_DIR / run_id))
+    out = asyncio.run(
+        run(scenarios, variants, a.trials, a.concurrency, use_judge, RUNS_DIR / run_id, max_cost=a.max_cost)
+    )
     (RUNS_DIR / "LATEST").write_text(run_id)
     print(f"results: {out}")
 

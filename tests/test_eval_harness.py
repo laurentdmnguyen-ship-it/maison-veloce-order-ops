@@ -80,3 +80,21 @@ async def test_judge_evaluate_with_fake_client() -> None:
     (sc,) = load_scenarios(ids=["uc3-01"])
     v = await Judge(model="claude-opus-5-5", client=client).evaluate(sc, [], "answer")
     assert v["passed"] is False and v["score"] == 0.75 and v["cost_usd"] > 0
+
+
+async def test_spend_cap_stops_new_trials(tmp_path: Path) -> None:
+    script = [[("text", "Hello.")]] * 10
+    scs = load_scenarios(ids=["uc2-02", "uc2-03", "uc2-04"])
+    out = await runner.run(
+        scs,
+        [runner.Variant("claude-sonnet-5-5", "v1")],
+        1,
+        1,
+        False,
+        tmp_path / "r",
+        client=FakeClaude(script),
+        max_cost=0.0001,
+    )
+    rows = out.read_text().splitlines()
+    spend = json.loads((tmp_path / "r" / "spend.json").read_text())
+    assert len(rows) == 1 and spend["skipped_trials"] == 2

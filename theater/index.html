@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Theater · Maison Veloce Order Ops</title>
+<link rel="stylesheet" href="theater.css">
+</head>
+<body data-theme="pixel">
+<header class="bar">
+  <div class="brand"><span class="mark">MV</span> Agent Theater <span class="sub">Maison Veloce Order Ops</span></div>
+  <div id="badge" class="badge">…</div>
+  <div class="controls">
+    <select id="source" aria-label="Recording"></select>
+    <button id="play" title="Play / pause (P)">❚❚</button>
+    <button id="step" title="Next step (N)">⏭</button>
+    <button id="speed" title="Speed (F)">1×</button>
+    <button id="restart" title="Restart (R)">↺</button>
+    <button id="theme" title="Theme (T)">Theme</button>
+    <button id="help" title="Help (H)">?</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-wrap">
+    <canvas id="stage" width="640" height="360" aria-label="Animated view of the agent's actions"></canvas>
+    <div class="dialogue">
+      <div class="who" id="who">Requester</div>
+      <p id="request" class="request">—</p>
+      <div class="who">Agent answer</div>
+      <p id="answer" class="answer muted">The answer appears when the agent finishes.</p>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section>
+      <h2>Session</h2>
+      <dl class="stats" id="stats"></dl>
+      <p class="note" id="note"></p>
+    </section>
+    <section class="grow">
+      <h2>Timeline <span class="hint">click a step for details</span></h2>
+      <ol id="timeline" class="timeline"></ol>
+    </section>
+    <section>
+      <h2>Step details</h2>
+      <pre id="details" class="details">Select a tool call in the timeline.</pre>
+    </section>
+    <section>
+      <h2>OMS state <span class="hint">before → after the last write</span></h2>
+      <div id="oms" class="oms muted">No write yet.</div>
+    </section>
+    <section>
+      <h2>Audit log</h2>
+      <ul id="audit" class="audit"><li class="muted">Every write is recorded here, accepted or not.</li></ul>
+    </section>
+  </aside>
+</main>
+
+<div id="helpbox" class="helpbox" hidden>
+  <h3>Agent Theater</h3>
+  <p>Each tool call the agent makes moves it to a station: <b>Orders</b> (read orders), <b>Stock</b> (inventory and sourcing options),
+  <b>Policies</b>, <b>Dispatch</b> (reroute, split, cancel), <b>Returns</b>, <b>Till</b> (refunds), <b>Supervisor</b> (refunds waiting for approval)
+  and the <b>Notes</b> board. A red cross is an error returned by the OMS; a shield is a guardrail that refused an action.</p>
+  <p>Every animation comes from a real event (tool call, tool result, OMS state, audit entry). The badge says where the events come from:
+  <b>LIVE</b> (an agent running now), <b>REPLAY</b> (a recorded run of the model) or <b>SIMULATED</b> (scripted reference solution played through
+  the real OMS, no model involved).</p>
+  <table>
+    <tr><td><kbd>P</kbd> / <kbd>Space</kbd></td><td>play / pause</td><td><kbd>N</kbd></td><td>next step</td></tr>
+    <tr><td><kbd>F</kbd></td><td>speed 1× / 2× / 4×</td><td><kbd>R</kbd></td><td>restart</td></tr>
+    <tr><td><kbd>T</kbd></td><td>theme: pixel / corporate</td><td><kbd>D</kbd></td><td>raw event details</td></tr>
+    <tr><td><kbd>L</kbd></td><td>next recording</td><td><kbd>H</kbd></td><td>this help</td></tr>
+  </table>
+  <button id="helpclose">Close</button>
+</div>
+
+<script src="theater.js"></script>
+</body>
+</html>
