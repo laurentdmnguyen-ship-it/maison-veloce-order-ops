@@ -1,0 +1,22 @@
+# secrets and local inputs (never committed)
+.env
+inputs/
+scripts/forbidden_terms.txt
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# runtime data
+var/
+*.sqlite
+*.sqlite-journal
+evals/runs/
+
+# site build output
+site/data/
+.vercel/

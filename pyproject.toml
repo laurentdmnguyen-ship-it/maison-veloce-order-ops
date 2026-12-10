@@ -1,0 +1,40 @@
+[project]
+name = "maison-veloce-order-ops"
+version = "0.1.0"
+description = "A Claude order-operations agent on a mock OMS via MCP, with server-side guardrails, evals and a live visualisation."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "anthropic>=2.20,<3",
+    "mcp>=2.3,<3",
+    "pydantic>=2.14,<3",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+    "websockets>=14",
+]
+
+[project.optional-dependencies]
+report = ["matplotlib>=3.9"]
+
+[dependency-groups]
+dev = ["ruff>=0.17", "pytest>=9.2", "pytest-asyncio>=1.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["oms", "oms_mcp", "agent", "evals"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
