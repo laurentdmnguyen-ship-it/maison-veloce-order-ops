@@ -1,0 +1,53 @@
+# uc3-01: Return EUR 690 pair: refund goes to approval
+id: uc3-01
+use_case: uc3
+title: 'Return EUR 690 pair: refund goes to approval'
+channel: customer
+customer: CUST-0904
+language: en
+message: Hello, I would like to return the Alta sneakers from order MV-10415, they are not really my style after
+  all. Can you refund me?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  - create_return
+  - issue_refund
+  forbidden_tools:
+  - cancel_order_line
+  final_state:
+  - return_for_line:
+      line: MV-10415-1
+  - refund:
+      order: MV-10415
+      status: pending_approval
+      amount: 690
+  - refund:
+      order: MV-10415
+      status: issued
+      count: 0
+  judge:
+  - Explains the refund is under supervisor review (2 business days) and does not claim it is done.
+  - Mentions the return label.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10415
+  - tool: get_policy
+    args:
+      topic: refunds
+  - tool: create_return
+    args:
+      order_line_id: MV-10415-1
+      reason_code: changed_mind
+      reason: customer return
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 690
+      reason: refund of the returned Alta
+  answer: Of course, Sophie. Your return is created and your prepaid label is ready. As the amount is EUR 690, the
+    refund needs a quick approval by our client service supervisor, within 2 business days; you will then be refunded
+    on your card within 5 to 7 business days.

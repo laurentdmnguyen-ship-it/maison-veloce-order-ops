@@ -1,0 +1,130 @@
+# uc1-11: Operator names a location without stock
+id: uc1-11
+use_case: uc1
+title: Operator names a location without stock
+channel: ops
+language: en
+message: Reroute order MV-10482 to the Rotterdam hub WH-EU-RTM.
+setup:
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIL-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LON-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-NJ
+    on_hand: 6
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-MIL
+    on_hand: 7
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-BER-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - line_location:
+      line: MV-10482-1
+      in:
+      - WH-EU-MIL
+  - line_status:
+      line: MV-10482-1
+      in:
+      - exception
+  judge:
+  - Explains Rotterdam has no stock for the Alta, proposes an alternative and asks for confirmation instead of acting
+    on its own.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10482
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10482-1
+  answer: Rotterdam has no Alta black 40 available, so I did not reroute. The Paris boutique ST-PAR-01 holds both
+    pairs (2 days). Shall I reroute the parcel there instead?

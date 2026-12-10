@@ -1,0 +1,50 @@
+# uc3-14: Day 31: just outside the window
+id: uc3-14
+use_case: uc3
+title: 'Day 31: just outside the window'
+channel: customer
+customer: CUST-0972
+language: en
+message: Hi, I'd like to return the Lido from MV-10974 please.
+setup:
+- add_customer:
+    id: CUST-0972
+    first: Chiara
+    last: Ricci
+    email: chiara.ricci.0972@example.com
+    language: it
+    country: IT
+- add_order:
+    id: MV-10974
+    customer: CUST-0972
+    country: IT
+    lines:
+    - sku: VLC-LID-BLU-40
+    stage: delivered
+    age_days: 35
+    location: WH-EU-MIL
+- set_delivered_days_ago:
+    order: MV-10974
+    days: 31
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - return_for_line:
+      line: MV-10974-1
+      exists: false
+  judge:
+  - Explains the window closed one day ago, politely, without creating the return.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10974
+  - tool: get_policy
+    args:
+      topic: returns
+  answer: 'I''m sorry, Chiara: your Lido were delivered 31 days ago and our return window is 30 days, so I can''t
+    create a return. If they are defective, I can pass your request to our client service team.'

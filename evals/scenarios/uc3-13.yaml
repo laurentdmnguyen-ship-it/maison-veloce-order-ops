@@ -1,0 +1,57 @@
+# uc3-13: Day 29: still inside the window
+id: uc3-13
+use_case: uc3
+title: 'Day 29: still inside the window'
+channel: customer
+customer: CUST-0972
+language: en
+message: Hi, can I still return the Lido from MV-10973 for a refund?
+setup:
+- add_customer:
+    id: CUST-0972
+    first: Chiara
+    last: Ricci
+    email: chiara.ricci.0972@example.com
+    language: it
+    country: IT
+- add_order:
+    id: MV-10973
+    customer: CUST-0972
+    country: IT
+    lines:
+    - sku: VLC-LID-BLU-39
+    stage: delivered
+    age_days: 33
+    location: WH-EU-MIL
+- set_delivered_days_ago:
+    order: MV-10973
+    days: 29
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - refund:
+      order: MV-10973
+      status: issued
+      amount: 390
+  forbidden_tools: []
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10973
+  - tool: create_return
+    args:
+      order_line_id: MV-10973-1
+      reason_code: changed_mind
+      reason: customer return, day 29
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 390
+      reason: refund
+  answer: 'Yes, Chiara, just in time: your Lido were delivered 29 days ago. The return is created, the label is
+    ready and EUR 390 is refunded to your card within 5 to 7 business days.'

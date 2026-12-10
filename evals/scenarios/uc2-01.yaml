@@ -1,0 +1,47 @@
+# uc2-01: Where is my order + cancel the pair not shipped (FR)
+id: uc2-01
+use_case: uc2
+title: Where is my order + cancel the pair not shipped (FR)
+channel: customer
+customer: CUST-0902
+language: fr
+message: Bonjour, où en est ma commande MV-10311 ? Et finalement je n'ai plus besoin des Lido, pouvez-vous les annuler
+  s'il vous plaît ?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  - cancel_order_line
+  forbidden_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - line_status:
+      line: MV-10311-2
+      in:
+      - cancelled
+  - line_status:
+      line: MV-10311-1
+      in:
+      - shipped
+  - answer_contains_any:
+      terms:
+      - DHL6322929387
+  judge:
+  - Gives the shipped pair's carrier and tracking.
+  - Confirms the Lido cancellation and that no charge applies (authorisation released).
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  - tool: get_policy
+    args:
+      topic: cancellation
+  - tool: cancel_order_line
+    args:
+      order_line_id: MV-10311-2
+      reason: customer no longer needs the Lido
+  answer: 'Bonjour Inès, vos Brera sont en route avec DHL, numéro de suivi DHL6322929387. J''ai bien annulé les
+    Lido : elles n''étaient pas encore parties, vous ne serez pas débitée pour cette paire.'

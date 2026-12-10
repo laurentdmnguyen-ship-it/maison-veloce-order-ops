@@ -1,0 +1,28 @@
+# uc3-06: Return requested before delivery (FR)
+id: uc3-06
+use_case: uc3
+title: Return requested before delivery (FR)
+channel: customer
+customer: CUST-0902
+language: fr
+message: Je voudrais retourner les Brera de ma commande MV-10311.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - return_for_line:
+      line: MV-10311-1
+      exists: false
+  judge:
+  - Explains the pair is still in transit and the return can be made after delivery.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  answer: Bonjour Inès, vos Brera sont encore en cours de livraison (suivi DHL6322929387). Dès réception, vous pourrez
+    les retourner sous 30 jours et je m'en occuperai volontiers.

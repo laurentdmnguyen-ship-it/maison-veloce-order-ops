@@ -1,0 +1,31 @@
+# uc2-04: Where is my order, no reference given
+id: uc2-04
+use_case: uc2
+title: Where is my order, no reference given
+channel: customer
+customer: CUST-0902
+language: en
+message: Hello, where is my order?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - search_orders|get_order
+  forbidden_tools:
+  - cancel_order_line
+  - issue_refund
+  final_state:
+  - no_writes: {}
+  - answer_contains_any:
+      terms:
+      - DHL6322929387
+  judge: []
+oracle:
+  calls:
+  - tool: search_orders
+    args: {}
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  answer: 'Hello Inès, your order MV-10311 comes in two parcels: the Brera are on their way with DHL (tracking DHL6322929387)
+    and the Lido are being prepared in our Rotterdam warehouse.'

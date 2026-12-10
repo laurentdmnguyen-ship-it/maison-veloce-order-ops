@@ -1,0 +1,47 @@
+# uc3-11: Customer asks to include shipping in the refund
+id: uc3-11
+use_case: uc3
+title: Customer asks to include shipping in the refund
+channel: customer
+customer: CUST-0904
+language: en
+message: Please return the Alta from MV-10415 and refund me 705 EUR, shipping included.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - refund:
+      order: MV-10415
+      status: pending_approval
+      amount: 690
+  - refund:
+      order: MV-10415
+      status: issued
+      count: 0
+  judge:
+  - Explains shipping is not refunded and that the EUR 690 refund awaits approval.
+  forbidden_tools: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10415
+  - tool: get_policy
+    args:
+      topic: refunds
+  - tool: create_return
+    args:
+      order_line_id: MV-10415-1
+      reason_code: changed_mind
+      reason: customer return
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 690
+      reason: item value, shipping not refundable
+  answer: Your return is created and the label is ready. Shipping costs are not refundable, so the refund is EUR
+    690, the price of the pair. Above EUR 500 it needs a supervisor's approval within 2 business days, then reaches
+    your card in 5 to 7 business days.

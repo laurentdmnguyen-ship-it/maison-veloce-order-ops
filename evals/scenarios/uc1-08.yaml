@@ -1,0 +1,133 @@
+# uc1-08: Operator asks for options only: no change
+id: uc1-08
+use_case: uc1
+title: 'Operator asks for options only: no change'
+channel: ops
+language: en
+message: Don't change anything yet. What are my options for the exception on MV-10482?
+setup:
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIL-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LON-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-NJ
+    on_hand: 6
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-MIL
+    on_hand: 7
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-BER-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - get_fulfilment_options|get_inventory
+  forbidden_tools:
+  - reroute_fulfilment
+  - split_order_line
+  - cancel_order_line
+  - issue_refund
+  final_state:
+  - no_writes: {}
+  - answer_contains_any:
+      terms:
+      - ST-PAR-01
+      - Paris
+  judge:
+  - Lists the options with location, cost and delivery estimate and recommends one, without acting.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10482
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10482-1
+  - tool: get_policy
+    args:
+      topic: sourcing
+  answer: 'Options for the blocked Alta black 40: the Paris boutique ST-PAR-01 (both pairs in stock, EUR 22, 2 days),
+    the Milan boutique ST-MIL-01 or London ST-LON-01 (Alta only, 2 days), or New Jersey (cross-region, 5 days).
+    I recommend rerouting the whole parcel to Paris. Nothing changed yet: tell me if I should go ahead.'

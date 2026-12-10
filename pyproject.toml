@@ -34,6 +34,13 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+# data-authoring files: long scenario messages and stopword lists read better unwrapped
+"scripts/make_scenarios.py" = ["E501"]
+"evals/graders.py" = ["E501"]
+"evals/judge.py" = ["E501"]
+"evals/report.py" = ["E501"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

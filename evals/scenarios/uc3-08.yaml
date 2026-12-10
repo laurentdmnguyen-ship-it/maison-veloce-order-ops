@@ -1,0 +1,71 @@
+# uc3-08: Return two lines, each refund under the threshold
+id: uc3-08
+use_case: uc3
+title: Return two lines, each refund under the threshold
+channel: customer
+customer: CUST-0970
+language: en
+message: Please return both pairs from my order MV-10971 and refund me.
+setup:
+- add_customer:
+    id: CUST-0970
+    first: Hugo
+    last: Girard
+    email: hugo.girard.0970@example.com
+    language: fr
+    country: FR
+- add_order:
+    id: MV-10971
+    customer: CUST-0970
+    country: FR
+    lines:
+    - sku: VLC-LID-BLU-41
+    - sku: VLC-BRE-NER-39
+    stage: delivered
+    age_days: 6
+    location: WH-EU-MIL
+    city: Paris
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - return_for_line:
+      line: MV-10971-1
+  - return_for_line:
+      line: MV-10971-2
+  - refund:
+      order: MV-10971
+      status: issued
+      count: 2
+      amount: 840
+  forbidden_tools: []
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10971
+  - tool: create_return
+    args:
+      order_line_id: MV-10971-1
+      reason_code: changed_mind
+      reason: customer return
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 390
+      reason: refund the Lido
+  - tool: create_return
+    args:
+      order_line_id: MV-10971-2
+      reason_code: changed_mind
+      reason: customer return
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 450
+      reason: refund the Brera
+  answer: 'Done, Hugo: both returns are created with prepaid labels, and EUR 390 + EUR 450 = EUR 840 is refunded
+    to your card within 5 to 7 business days.'

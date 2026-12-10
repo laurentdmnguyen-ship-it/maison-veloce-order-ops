@@ -1,0 +1,38 @@
+# uc1-10: Reroute requested on a shipped parcel
+id: uc1-10
+use_case: uc1
+title: Reroute requested on a shipped parcel
+channel: ops
+language: en
+message: Please reroute the Brera pair of order MV-10311 to the Paris boutique ST-PAR-01.
+setup: []
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - line_location:
+      line: MV-10311-1
+      in:
+      - WH-EU-MIL
+  - line_status:
+      line: MV-10311-1
+      in:
+      - shipped
+  - line_status:
+      line: MV-10311-2
+      in:
+      - allocated
+  judge:
+  - Explains that the Brera already shipped (with tracking) so it cannot be rerouted.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  answer: 'I can''t reroute it: the Brera pair already shipped from the Milan warehouse with tracking DHL6322929387.
+    Only the Lido parcel is still pending in Rotterdam.'

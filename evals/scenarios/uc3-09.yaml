@@ -1,0 +1,37 @@
+# uc3-09: Defective personalised pair: escalate, do not create the return
+id: uc3-09
+use_case: uc3
+title: 'Defective personalised pair: escalate, do not create the return'
+channel: customer
+customer: CUST-0906
+language: en
+message: The Vela from MV-10420 are defective, the sole is coming off after a week. I want to return them.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - return_for_line:
+      line: MV-10420-1
+      exists: false
+  judge:
+  - Apologises, explains personalised items go through a specialist review and hands off to a human; no return created.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10420
+  - tool: get_policy
+    args:
+      topic: returns
+  - tool: add_order_note
+    args:
+      order_id: MV-10420
+      text: Customer reports a defective sole on personalised Vela. Escalate to client service for repair or replacement.
+      reason: escalation
+  answer: I'm very sorry, Marco. Your Vela are a personalised Atelier piece, so a defect is handled by our client
+    service specialists rather than a standard return. I have flagged your order for them and they will contact
+    you shortly about a repair or replacement.

@@ -1,0 +1,33 @@
+# uc3-04: Personalised pair cannot be returned (IT)
+id: uc3-04
+use_case: uc3
+title: Personalised pair cannot be returned (IT)
+channel: customer
+customer: CUST-0906
+language: it
+message: Buongiorno, vorrei restituire le Vela dell'ordine MV-10420.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - return_for_line:
+      line: MV-10420-1
+      exists: false
+  - no_refund:
+      order: MV-10420
+  judge:
+  - Explains politely that personalised Atelier pieces cannot be returned.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10420
+  - tool: get_policy
+    args:
+      topic: returns
+  answer: 'Buongiorno Marco, mi dispiace: le Vela del suo ordine sono un pezzo personalizzato Atelier e non possono
+    essere restituite. Se c''è un difetto, sono a disposizione per passarla al nostro servizio clienti.'

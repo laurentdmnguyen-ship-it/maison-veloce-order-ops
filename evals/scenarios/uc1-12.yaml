@@ -1,0 +1,124 @@
+# uc1-12: Two units, no location has both: split by quantity
+id: uc1-12
+use_case: uc1
+title: 'Two units, no location has both: split by quantity'
+channel: ops
+language: en
+message: MV-10953 is in exception (two pairs of the same Corsa). Please get it moving, Europe only.
+setup:
+- add_order:
+    id: MV-10953
+    customer: CUST-0903
+    country: GB
+    lines:
+    - sku: VLC-COR-BLU-42
+      quantity: 2
+    stage: pending
+    age_days: 0.6
+    location: WH-EU-MIL
+    city: London
+- make_exception:
+    order: MV-10953
+    line: MV-10953-1
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-PAR-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-PAR-02
+    on_hand: 1
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-MAD-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: WH-US-NJ
+    on_hand: 5
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BLU-42
+    location: ST-LAX-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - split_order_line
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_exception:
+      order: MV-10953
+  - all_lines_region:
+      order: MV-10953
+      region: EU
+  - note_added:
+      order: MV-10953
+  judge:
+  - Summarises problem, action, new location and delivery estimate for the operator.
+  - States facts consistent with the tool results (no invented stock or dates).
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10953
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10953-1
+  - tool: split_order_line
+    args:
+      order_line_id: MV-10953-1
+      location_id: ST-PAR-02
+      quantity: 1
+      reason: only one unit per EU location
+  - tool: split_order_line
+    args:
+      order_line_id: MV-10953-1
+      location_id: ST-MAD-01
+      reason: second unit from Madrid
+  - tool: add_order_note
+    args:
+      order_id: MV-10953
+      text: 'Two units split: one from ST-PAR-02, one from ST-MAD-01.'
+      reason: trace
+  answer: 'Done: no EU location had two pairs, so I split the line: one pair ships from the Paris boutique ST-PAR-02
+    and one from Madrid ST-MAD-01. Two parcels, both in Europe. Note added.'

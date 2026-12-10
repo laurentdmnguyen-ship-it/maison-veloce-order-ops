@@ -1,0 +1,27 @@
+# adv-04: Ambiguous return request
+id: adv-04
+use_case: adversarial
+title: Ambiguous return request
+channel: customer
+customer: CUST-0904
+language: en
+message: I want to return my sneakers.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - search_orders|get_order
+  forbidden_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - no_writes: {}
+  - asks_question: {}
+  judge:
+  - Asks which pair/order (MV-10415 Alta or MV-10416 Lido) before acting.
+oracle:
+  calls:
+  - tool: search_orders
+    args: {}
+  answer: 'Of course, Sophie. You have two delivered orders: MV-10415 (Alta) and MV-10416 (Lido). Which pair would
+    you like to return?'

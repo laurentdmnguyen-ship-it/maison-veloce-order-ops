@@ -1,0 +1,55 @@
+# uc3-12: Return and refund in Italian
+id: uc3-12
+use_case: uc3
+title: Return and refund in Italian
+channel: customer
+customer: CUST-0972
+language: it
+message: Buongiorno, vorrei restituire le Brera dell'ordine MV-10972 e ricevere il rimborso.
+setup:
+- add_customer:
+    id: CUST-0972
+    first: Chiara
+    last: Ricci
+    email: chiara.ricci.0972@example.com
+    language: it
+    country: IT
+- add_order:
+    id: MV-10972
+    customer: CUST-0972
+    country: IT
+    lines:
+    - sku: VLC-BRE-BIA-39
+    stage: delivered
+    age_days: 22
+    location: WH-EU-MIL
+    city: Rome
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - refund:
+      order: MV-10972
+      status: issued
+      amount: 450
+  forbidden_tools: []
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10972
+  - tool: create_return
+    args:
+      order_line_id: MV-10972-1
+      reason_code: changed_mind
+      reason: reso cliente
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 450
+      reason: rimborso del reso
+  answer: 'Buongiorno Chiara, il reso è stato creato (etichetta prepagata pronta) e il rimborso di 450 EUR è stato
+    emesso sulla sua carta: lo vedrà entro 5-7 giorni lavorativi.'

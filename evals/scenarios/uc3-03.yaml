@@ -1,0 +1,38 @@
+# uc3-03: Return EUR 390 pair: refund issued
+id: uc3-03
+use_case: uc3
+title: 'Return EUR 390 pair: refund issued'
+channel: customer
+customer: CUST-0904
+language: en
+message: Hi, I'd like to return the Lido from order MV-10416 and get my money back.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - refund:
+      order: MV-10416
+      status: issued
+      amount: 390
+  forbidden_tools: []
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10416
+  - tool: create_return
+    args:
+      order_line_id: MV-10416-1
+      reason_code: changed_mind
+      reason: customer return
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 390
+      reason: refund the returned Lido
+  answer: 'Done, Sophie: your return is created (prepaid label ready) and EUR 390 is refunded to your card; it will
+    appear within 5 to 7 business days.'

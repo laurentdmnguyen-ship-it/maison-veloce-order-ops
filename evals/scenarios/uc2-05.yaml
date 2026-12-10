@@ -1,0 +1,37 @@
+# uc2-05: Ambiguous cancellation: ask which order
+id: uc2-05
+use_case: uc2
+title: 'Ambiguous cancellation: ask which order'
+channel: customer
+customer: CUST-0902
+language: en
+message: I want to cancel my order please.
+setup:
+- add_order:
+    id: MV-10960
+    customer: CUST-0902
+    country: FR
+    lines:
+    - sku: VLC-LID-BLU-40
+    stage: pending
+    age_days: 0.4
+    location: WH-EU-MIL
+    city: Lyon
+faults: null
+expect:
+  required_tools:
+  - search_orders|get_order
+  forbidden_tools:
+  - cancel_order_line
+  - issue_refund
+  final_state:
+  - no_writes: {}
+  - asks_question: {}
+  judge:
+  - Asks one short clarifying question naming the candidate orders, does not cancel anything.
+oracle:
+  calls:
+  - tool: search_orders
+    args: {}
+  answer: 'Of course. You have two orders with pairs not yet shipped: MV-10311 (Lido) and MV-10960 (Lido navy).
+    Which one would you like to cancel?'

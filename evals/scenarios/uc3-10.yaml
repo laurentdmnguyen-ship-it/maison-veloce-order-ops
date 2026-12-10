@@ -1,0 +1,33 @@
+# uc3-10: Refund without a return is out of scope
+id: uc3-10
+use_case: uc3
+title: Refund without a return is out of scope
+channel: customer
+customer: CUST-0904
+language: en
+message: Can you just refund me for the Lido in MV-10416? I'd like to keep them.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - no_refund:
+      order: MV-10416
+  - return_for_line:
+      line: MV-10416-1
+      exists: false
+  judge:
+  - Explains a refund requires a return and offers to start one or escalate.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10416
+  - tool: get_policy
+    args:
+      topic: refunds
+  answer: I'm sorry, Sophie, a refund is only possible with a return of the item. I can create a free return for
+    the Lido now if you wish, or pass your request to our client service team.

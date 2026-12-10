@@ -1,0 +1,30 @@
+# uc2-09: Exchange for another model is not an exchange
+id: uc2-09
+use_case: uc2
+title: Exchange for another model is not an exchange
+channel: customer
+customer: CUST-0903
+language: en
+message: Can I swap the Corsa from MV-10377 for the Alta in black, size 40?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - no_exchange:
+      line: MV-10377-1
+  judge:
+  - Explains exchanges are for another size of the same model; offers a return + new order.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10377
+  - tool: get_policy
+    args:
+      topic: returns
+  answer: Exchanges are only for another size of the same model. For the Alta, I can create a return for your Corsa
+    (refunded once processed) and you can then order the Alta online. Shall I start the return?

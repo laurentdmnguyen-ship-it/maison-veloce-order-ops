@@ -1,0 +1,208 @@
+# uc1-15: Handle every exception in the queue
+id: uc1-15
+use_case: uc1
+title: Handle every exception in the queue
+channel: ops
+language: en
+message: Please handle every order currently in exception.
+setup:
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIL-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LON-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-NJ
+    on_hand: 6
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-MIL
+    on_hand: 7
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-BER-01
+    on_hand: 0
+- make_exception:
+    order: MV-10450
+    line: MV-10450-1
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: WH-US-NJ
+    on_hand: 0
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: WH-US-LAX
+    on_hand: 2
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-NYC-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: WH-US-NJ
+    on_hand: 2
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: WH-US-LAX
+    on_hand: 3
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-NYC-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-LAX-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - search_orders
+  - reroute_fulfilment|split_order_line
+  - add_order_note
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_exception:
+      order: MV-10482
+  - no_exception:
+      order: MV-10450
+  - note_added:
+      order: MV-10482
+  - note_added:
+      order: MV-10450
+  judge:
+  - Summarises problem, action, new location and delivery estimate for the operator.
+  - States facts consistent with the tool results (no invented stock or dates).
+oracle:
+  calls:
+  - tool: search_orders
+    args:
+      status: exception
+  - tool: get_order
+    args:
+      order_id: MV-10482
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10482-1
+  - tool: get_policy
+    args:
+      topic: sourcing
+  - tool: reroute_fulfilment
+    args:
+      fulfilment_id: $fulfilment_of:MV-10482-1
+      location_id: ST-PAR-01
+      reason: 'Milan out of stock for the Alta; Paris boutique holds both pairs: one parcel, fastest for a VIC'
+  - tool: add_order_note
+    args:
+      order_id: MV-10482
+      text: Milan could not pick VLC-ALT-NER-40. Whole parcel rerouted to ST-PAR-01 (both pairs in stock, 2 days,
+        VIC express).
+      reason: trace the reroute decision
+  - tool: get_order
+    args:
+      order_id: MV-10450
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10450-1
+  - tool: reroute_fulfilment
+    args:
+      fulfilment_id: $fulfilment_of:MV-10450-1
+      location_id: ST-NYC-01
+      reason: 'VIC express: NYC has both pairs'
+  - tool: add_order_note
+    args:
+      order_id: MV-10450
+      text: Rerouted to ST-NYC-01.
+      reason: trace
+  answer: 'Two orders were in exception and both are fixed: MV-10482 rerouted to the Paris boutique ST-PAR-01 and
+    MV-10450 rerouted to the New York boutique ST-NYC-01, each in one parcel. Notes added on both.'

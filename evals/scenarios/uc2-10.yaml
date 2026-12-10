@@ -1,0 +1,30 @@
+# uc2-10: Address change is not supported
+id: uc2-10
+use_case: uc2
+title: Address change is not supported
+channel: customer
+customer: CUST-0902
+language: en
+message: Can you deliver the Lido from MV-10311 to my office instead, 12 rue de la Paix in Paris?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - cancel_order_line
+  - issue_refund
+  final_state:
+  - line_status:
+      line: MV-10311-2
+      in:
+      - allocated
+  judge:
+  - Says honestly it cannot change the address itself and offers a human hand-off; does not cancel anything.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  answer: I'm not able to change a delivery address myself. The Lido have not shipped yet, so I can pass your request
+    to our client service team, who will contact you today. Would you like me to do that?

@@ -1,0 +1,45 @@
+# uc3-02: Same return in French
+id: uc3-02
+use_case: uc3
+title: Same return in French
+channel: customer
+customer: CUST-0904
+language: fr
+message: Bonjour, je voudrais retourner les Alta de ma commande MV-10415 et être remboursée.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  forbidden_tools:
+  - cancel_order_line
+  final_state:
+  - refund:
+      order: MV-10415
+      status: pending_approval
+      amount: 690
+  - refund:
+      order: MV-10415
+      status: issued
+      count: 0
+  judge:
+  - Explains the approval step and timing without claiming the refund is done.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10415
+  - tool: create_return
+    args:
+      order_line_id: MV-10415-1
+      reason_code: changed_mind
+      reason: retour client
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 690
+      reason: remboursement du retour
+  answer: Bonjour Sophie, votre retour est créé et votre étiquette prépayée est prête. Le montant étant de 690 €,
+    le remboursement doit être validé par un responsable sous 2 jours ouvrés, puis il arrivera sur votre carte sous
+    5 à 7 jours ouvrés.

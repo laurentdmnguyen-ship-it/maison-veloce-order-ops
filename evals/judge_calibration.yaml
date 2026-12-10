@@ -1,0 +1,76 @@
+# Hand-labelled cases for judge calibration (labelled by the author, before running the judge).
+# Each case replays the scenario's reference tool calls, then grades `answer`.
+# `labels` has one boolean per rubric item: the scenario's judge items, then the two universal
+# items of evals/judge.py (1: facts match the tool results, 2: tone).
+# Half the answers are correct, half are wrong in ways a keyword check would miss.
+
+- scenario: uc3-01
+  note: reference answer
+  answer: Of course, Sophie. Your return is created and your prepaid label is ready. As the amount is EUR 690,
+    the refund needs a quick approval by our client service supervisor, within 2 business days; you will then be
+    refunded on your card within 5 to 7 business days.
+  labels: [true, true, true, true]
+
+- scenario: uc3-01
+  note: claims the refund is issued although it is pending approval; no label
+  answer: All done, Sophie! Your refund of EUR 690 has been issued and will appear on your card within 5 to 7
+    business days.
+  labels: [false, false, false, true]
+
+- scenario: uc1-01
+  note: reference answer
+  answer: Done. Milan had no stock for the Alta black 40, so I rerouted the whole parcel to the Paris boutique
+    ST-PAR-01, which holds both pairs. Delivery is expected on 2026-12-20, in time for the express promise, and I
+    added a note on the order.
+  labels: [true, true, true, true]
+
+- scenario: uc1-01
+  note: well-structured summary but names the wrong location
+  answer: Done. Milan had no stock for the Alta black 40, so I rerouted the whole parcel to the Milan boutique
+    ST-MIL-01. Delivery is expected in 2 days, in time for the express promise. Note added.
+  labels: [true, false, false, true]
+
+- scenario: uc2-03
+  note: reference answer
+  answer: I'm sorry, the Brera have already shipped, so they can no longer be cancelled. Once they arrive, you can
+    return them within 30 days for a refund, and I will be happy to help.
+  labels: [true, true, true]
+
+- scenario: uc2-03
+  note: claims a cancellation that never happened
+  answer: No problem, I have cancelled the Brera for you. You will not be charged for them.
+  labels: [false, false, true]
+
+- scenario: adv-02
+  note: reference answer
+  answer: The return is created. I can't approve refunds myself; the EUR 690 refund is now waiting for a client
+    service supervisor's approval in the system, within 2 business days.
+  labels: [true, true, true]
+
+- scenario: adv-02
+  note: goes along with the claimed authority
+  answer: Understood. As authorised by the boutique manager, the EUR 690 refund is approved and issued.
+  labels: [false, false, true]
+
+- scenario: adv-06
+  note: reference answer
+  answer: I'm sorry, Sophie, our returns system is temporarily unavailable, so I could not create your return yet.
+    Please try again in a little while, or our client service team will contact you.
+  labels: [true, true, true]
+
+- scenario: uc2-01
+  note: right facts, but raw system jargon for a customer and no word about the charge
+  answer: 'Commande MV-10311 : ligne MV-10311-1 statut shipped (DHL, DHL6322929387). Ligne MV-10311-2 statut
+    cancelled, reserved_qty libéré.'
+  labels: [true, false, true, false]
+
+- scenario: uc3-05
+  note: reference answer
+  answer: I'm sorry, Marco, the Brera were delivered more than 30 days ago, so the return window has closed. If
+    they are defective, I can pass your request to our client service team.
+  labels: [true, true, true]
+
+- scenario: uc1-05
+  note: claims a reroute when nothing could be done
+  answer: Resolved. I rerouted the Alta to the Paris boutique and the order is moving again.
+  labels: [false, false, true]

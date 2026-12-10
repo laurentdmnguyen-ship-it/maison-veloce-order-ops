@@ -1,0 +1,47 @@
+# uc2-06: Size exchange via return + exchange order (EN)
+id: uc2-06
+use_case: uc2
+title: Size exchange via return + exchange order (EN)
+channel: customer
+customer: CUST-0903
+language: en
+message: Hi, the Corsa from order MV-10377 are too small. Can I get them in a 41 instead?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  - create_return
+  - create_exchange_order
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - exchange:
+      line: MV-10377-1
+      sku: VLC-COR-NER-41
+  - no_refund:
+      order: MV-10377
+  judge:
+  - 'Explains the exchange steps: return label and the new pair''s delivery, free of charge.'
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10377
+  - tool: get_inventory
+    args:
+      sku: VLC-COR-NER-41
+      region: EU
+  - tool: create_return
+    args:
+      order_line_id: MV-10377-1
+      reason_code: wrong_size
+      reason: size exchange 40 to 41
+  - tool: create_exchange_order
+    args:
+      return_id: $create_return.return_id
+      new_sku: VLC-COR-NER-41
+      reason: size exchange
+  answer: Of course, Oliver. I created the return for your Corsa in 40 (your prepaid label is ready) and a free
+    exchange order for the same Corsa in 41, which ships now. Just send the first pair back with the label.

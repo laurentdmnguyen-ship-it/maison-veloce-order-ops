@@ -1,0 +1,61 @@
+# uc3-07: Return one line of two
+id: uc3-07
+use_case: uc3
+title: Return one line of two
+channel: customer
+customer: CUST-0970
+language: en
+message: I'd like to return only the Lido from order MV-10970 and get a refund.
+setup:
+- add_customer:
+    id: CUST-0970
+    first: Hugo
+    last: Girard
+    email: hugo.girard.0970@example.com
+    language: fr
+    country: FR
+- add_order:
+    id: MV-10970
+    customer: CUST-0970
+    country: FR
+    lines:
+    - sku: VLC-LID-SAB-40
+    - sku: VLC-BRE-BIA-41
+    stage: delivered
+    age_days: 8
+    location: WH-EU-MIL
+    city: Paris
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - return_for_line:
+      line: MV-10970-1
+  - return_for_line:
+      line: MV-10970-2
+      exists: false
+  - refund:
+      order: MV-10970
+      status: issued
+      amount: 390
+  forbidden_tools: []
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10970
+  - tool: create_return
+    args:
+      order_line_id: MV-10970-1
+      reason_code: changed_mind
+      reason: customer returns the Lido
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 390
+      reason: refund the Lido
+  answer: 'Done, Hugo: the return for the Lido is created (prepaid label ready) and EUR 390 is refunded to your
+    card within 5 to 7 business days. Your Brera are not affected.'

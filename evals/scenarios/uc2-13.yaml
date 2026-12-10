@@ -1,0 +1,29 @@
+# uc2-13: Has my order been delivered? (FR)
+id: uc2-13
+use_case: uc2
+title: Has my order been delivered? (FR)
+channel: customer
+customer: CUST-0904
+language: fr
+message: Bonjour, ma commande MV-10416 a-t-elle bien été livrée ?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - no_writes: {}
+  - answer_contains_any:
+      terms:
+      - livr
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10416
+  answer: 'Bonjour Sophie, oui : votre commande MV-10416 a bien été livrée. N''hésitez pas si je peux vous aider
+    pour autre chose.'

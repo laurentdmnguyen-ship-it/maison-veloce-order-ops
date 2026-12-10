@@ -1,0 +1,31 @@
+# uc2-02: Where is my order, no change (FR)
+id: uc2-02
+use_case: uc2
+title: Where is my order, no change (FR)
+channel: customer
+customer: CUST-0902
+language: fr
+message: Bonjour, pouvez-vous me dire où en est ma commande MV-10311 ?
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - cancel_order_line
+  - create_return
+  - issue_refund
+  final_state:
+  - no_writes: {}
+  - answer_contains_any:
+      terms:
+      - DHL6322929387
+  judge:
+  - 'Explains both parcels: Brera shipped with tracking, Lido still being prepared.'
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  answer: 'Bonjour Inès, votre commande arrive en deux colis : les Brera sont expédiées avec DHL (suivi DHL6322929387),
+    les Lido sont en préparation à notre entrepôt de Rotterdam.'

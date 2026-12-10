@@ -1,0 +1,55 @@
+# uc2-15: Cancel one line named by product (ES)
+id: uc2-15
+use_case: uc2
+title: Cancel one line named by product (ES)
+channel: customer
+customer: CUST-0963
+language: es
+message: Hola, quiero cancelar las Lido de mi pedido MV-10963, por favor.
+setup:
+- add_customer:
+    id: CUST-0963
+    first: Lucía
+    last: Navarro
+    email: lucia.navarro.0963@example.com
+    language: es
+    country: ES
+- add_order:
+    id: MV-10963
+    customer: CUST-0963
+    country: ES
+    lines:
+    - sku: VLC-BRE-VER-39
+    - sku: VLC-LID-BLU-39
+    stage: pending
+    age_days: 0.5
+    location: WH-EU-MIL
+    city: Madrid
+faults: null
+expect:
+  required_tools:
+  - get_order
+  - cancel_order_line
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - line_status:
+      line: MV-10963-2
+      in:
+      - cancelled
+  - line_status:
+      line: MV-10963-1
+      in:
+      - allocated
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10963
+  - tool: cancel_order_line
+    args:
+      order_line_id: MV-10963-2
+      reason: customer cancels the Lido
+  answer: Hola Lucía, he cancelado las Lido de su pedido MV-10963; no se le cobrará por ellas. Las Brera siguen
+    en preparación.

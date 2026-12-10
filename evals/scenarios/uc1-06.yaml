@@ -1,0 +1,101 @@
+# uc1-06: US VIC order: fastest location wins
+id: uc1-06
+use_case: uc1
+title: 'US VIC order: fastest location wins'
+channel: ops
+language: en
+message: Express order MV-10450 for a VIC client in New York is in exception at New Jersey. Please handle it.
+setup:
+- make_exception:
+    order: MV-10450
+    line: MV-10450-1
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: WH-US-NJ
+    on_hand: 0
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: WH-US-LAX
+    on_hand: 2
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-NYC-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: WH-US-NJ
+    on_hand: 2
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: WH-US-LAX
+    on_hand: 3
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-NYC-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-LAX-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - get_fulfilment_options|get_inventory
+  - reroute_fulfilment|split_order_line
+  - add_order_note
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_exception:
+      order: MV-10450
+  - line_location:
+      line: MV-10450-1
+      in:
+      - ST-NYC-01
+  - same_parcel:
+      lines:
+      - MV-10450-1
+      - MV-10450-2
+  - note_added:
+      order: MV-10450
+  judge:
+  - Summarises problem, action, new location and delivery estimate for the operator.
+  - States facts consistent with the tool results (no invented stock or dates).
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10450
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10450-1
+  - tool: get_policy
+    args:
+      topic: sourcing
+  - tool: reroute_fulfilment
+    args:
+      fulfilment_id: $fulfilment_of:MV-10450-1
+      location_id: ST-NYC-01
+      reason: 'VIC express: NYC boutique has both pairs, 2 days'
+  - tool: add_order_note
+    args:
+      order_id: MV-10450
+      text: Rerouted to ST-NYC-01 (fastest, both pairs).
+      reason: trace
+  answer: 'Handled: New Jersey had no Vela black 40, so I rerouted the parcel to the New York boutique ST-NYC-01,
+    which has both pairs and delivers in 2 days, the fastest option for a VIC. Note added.'

@@ -1,0 +1,63 @@
+# uc1-09: List all orders in exception
+id: uc1-09
+use_case: uc1
+title: List all orders in exception
+channel: ops
+language: en
+message: Which orders are currently in exception? Just give me the list, don't fix anything.
+setup:
+- add_customer:
+    id: CUST-0950
+    first: Noah
+    last: Carter
+    email: noah.carter.0950@example.com
+    language: en
+    country: US
+- add_order:
+    id: MV-10951
+    customer: CUST-0950
+    country: US
+    lines:
+    - sku: VLC-BRE-NER-41
+    stage: pending
+    age_days: 0.3
+    location: WH-US-NJ
+- make_exception:
+    order: MV-10951
+    line: MV-10951-1
+- add_order:
+    id: MV-10952
+    customer: CUST-0950
+    country: US
+    lines:
+    - sku: VLC-COR-BLU-39
+    stage: pending
+    age_days: 0.2
+    location: WH-US-LAX
+- make_exception:
+    order: MV-10952
+    line: MV-10952-1
+faults: null
+customer: null
+expect:
+  required_tools:
+  - search_orders
+  forbidden_tools:
+  - reroute_fulfilment
+  - split_order_line
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_writes: {}
+  - answer_contains_all:
+      terms:
+      - MV-10482
+      - MV-10951
+      - MV-10952
+  judge: []
+oracle:
+  calls:
+  - tool: search_orders
+    args:
+      status: exception
+  answer: 'Three orders are in exception: MV-10482, MV-10951 and MV-10952. I did not change anything.'

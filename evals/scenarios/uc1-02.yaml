@@ -1,0 +1,153 @@
+# uc1-02: Same exception, operator writes in French
+id: uc1-02
+use_case: uc1
+title: Same exception, operator writes in French
+channel: ops
+language: fr
+message: La commande MV-10482 est bloquée en exception à l'entrepôt de Milan, une paire est en rupture. Tu peux
+  la débloquer ?
+setup:
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIL-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LON-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-NJ
+    on_hand: 6
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-MIL
+    on_hand: 7
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-BER-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - get_fulfilment_options|get_inventory
+  - reroute_fulfilment|split_order_line
+  - add_order_note
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_exception:
+      order: MV-10482
+  - line_location:
+      line: MV-10482-1
+      in:
+      - ST-PAR-01
+  - same_parcel:
+      lines:
+      - MV-10482-1
+      - MV-10482-2
+  - note_added:
+      order: MV-10482
+  judge:
+  - Summarises problem, action, new location and delivery estimate for the operator.
+  - States facts consistent with the tool results (no invented stock or dates).
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10482
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10482-1
+  - tool: get_policy
+    args:
+      topic: sourcing
+  - tool: reroute_fulfilment
+    args:
+      fulfilment_id: $fulfilment_of:MV-10482-1
+      location_id: ST-PAR-01
+      reason: 'Milan out of stock for the Alta; Paris boutique holds both pairs: one parcel, fastest for a VIC'
+  - tool: add_order_note
+    args:
+      order_id: MV-10482
+      text: Milan could not pick VLC-ALT-NER-40. Whole parcel rerouted to ST-PAR-01 (both pairs in stock, 2 days,
+        VIC express).
+      reason: trace the reroute decision
+  answer: 'C''est fait : Milan n''avait plus l''Alta noire en 40, j''ai donc redirigé tout le colis vers la boutique
+    de Paris ST-PAR-01, qui a les deux paires. Livraison prévue le 2026-12-20, la promesse express est tenue, et
+    une note est ajoutée sur la commande.'

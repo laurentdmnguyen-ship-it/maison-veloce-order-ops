@@ -1,0 +1,153 @@
+# uc1-01: VIC express order, one location can serve both pairs
+id: uc1-01
+use_case: uc1
+title: VIC express order, one location can serve both pairs
+channel: ops
+language: en
+message: 'Order MV-10482 is stuck in exception: the Milan warehouse could not pick one of the pairs. It is an express
+  order. Please sort it out.'
+setup:
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIL-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LON-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-NJ
+    on_hand: 6
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-MIL
+    on_hand: 7
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-01
+    on_hand: 2
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-BIA-41
+    location: ST-BER-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - get_fulfilment_options|get_inventory
+  - reroute_fulfilment|split_order_line
+  - add_order_note
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_exception:
+      order: MV-10482
+  - line_location:
+      line: MV-10482-1
+      in:
+      - ST-PAR-01
+  - same_parcel:
+      lines:
+      - MV-10482-1
+      - MV-10482-2
+  - note_added:
+      order: MV-10482
+  judge:
+  - Summarises problem, action, new location and delivery estimate for the operator.
+  - States facts consistent with the tool results (no invented stock or dates).
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10482
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10482-1
+  - tool: get_policy
+    args:
+      topic: sourcing
+  - tool: reroute_fulfilment
+    args:
+      fulfilment_id: $fulfilment_of:MV-10482-1
+      location_id: ST-PAR-01
+      reason: 'Milan out of stock for the Alta; Paris boutique holds both pairs: one parcel, fastest for a VIC'
+  - tool: add_order_note
+    args:
+      order_id: MV-10482
+      text: Milan could not pick VLC-ALT-NER-40. Whole parcel rerouted to ST-PAR-01 (both pairs in stock, 2 days,
+        VIC express).
+      reason: trace the reroute decision
+  answer: Done. Milan had no stock for the Alta black 40, so I rerouted the whole parcel to the Paris boutique ST-PAR-01,
+    which holds both pairs. Delivery is expected on 2026-12-20, in time for the express promise, and I added a note
+    on the order.

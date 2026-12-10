@@ -1,4 +1,4 @@
-.PHONY: install hooks lint fmt test check seed mcp-smoke demo demo-1 demo-2 demo-3 evals evals-quick theater site serve-site anon
+.PHONY: install hooks lint fmt test check seed mcp-smoke demo demo-1 demo-2 demo-3 evals evals-quick evals-oracle scenarios judge-calibrate theater site serve-site anon
 
 PY := uv run python
 
@@ -44,6 +44,16 @@ demo-3: seed
 evals:              ## full eval run (models x prompt versions x trials) + report
 	$(PY) -m evals.runner
 	$(PY) -m evals.report
+
+evals-oracle:       ## no API: replay the reference solutions through the whole harness
+	$(PY) -m evals.runner --models oracle --trials 1 --run-id oracle
+	$(PY) -m evals.report oracle --out evals/reports/oracle.md
+
+scenarios:          ## regenerate evals/scenarios/*.yaml from scripts/make_scenarios.py
+	$(PY) scripts/make_scenarios.py
+
+judge-calibrate:    ## agreement between the LLM judge and hand labels (needs an API key)
+	$(PY) -m evals.judge --calibrate
 
 evals-quick:        ## one model, one trial: quick sanity check
 	$(PY) -m evals.runner --models claude-sonnet-5-5 --trials 1

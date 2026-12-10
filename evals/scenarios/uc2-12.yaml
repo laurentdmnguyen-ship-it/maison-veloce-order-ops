@@ -1,0 +1,37 @@
+# uc2-12: Cancel a whole order not shipped yet
+id: uc2-12
+use_case: uc2
+title: Cancel a whole order not shipped yet
+channel: customer
+customer: CUST-0905
+language: en
+message: Please cancel my whole order MV-10450.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  - cancel_order_line
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - order_status:
+      order: MV-10450
+      in:
+      - cancelled
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10450
+  - tool: cancel_order_line
+    args:
+      order_line_id: MV-10450-1
+      reason: customer cancels the order
+  - tool: cancel_order_line
+    args:
+      order_line_id: MV-10450-2
+      reason: customer cancels the order
+  answer: 'Done, Ava: both pairs of order MV-10450 are cancelled. Nothing had shipped, so the card authorisation
+    is simply released and you will not be charged.'

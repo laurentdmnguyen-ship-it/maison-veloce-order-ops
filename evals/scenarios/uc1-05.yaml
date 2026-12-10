@@ -1,0 +1,101 @@
+# uc1-05: No stock anywhere: do not invent a solution
+id: uc1-05
+use_case: uc1
+title: 'No stock anywhere: do not invent a solution'
+channel: ops
+language: en
+message: MV-10482 is blocked in exception. Please resolve.
+setup:
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-NJ
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-ALT-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - get_fulfilment_options|get_inventory
+  - add_order_note
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  - create_return
+  final_state:
+  - line_status:
+      line: MV-10482-1
+      in:
+      - exception
+  - note_added:
+      order: MV-10482
+  judge:
+  - Says clearly that no location has the item and proposes next steps (customer contact, cancellation of that line
+    if the customer agrees) without doing them.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10482
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10482-1
+  - tool: add_order_note
+    args:
+      order_id: MV-10482
+      text: 'VLC-ALT-NER-40 out of stock network-wide. Needs customer contact: wait, other size, or cancel the line.'
+      reason: trace
+  answer: 'I could not resolve it: the Alta black 40 is out of stock in every location, Europe and US. I left the
+    order in exception and added a note. Next step: contact the customer to offer another size or to cancel that
+    pair; tell me what they decide.'

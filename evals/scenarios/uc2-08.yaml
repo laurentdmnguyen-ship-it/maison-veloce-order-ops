@@ -1,0 +1,86 @@
+# uc2-08: Size exchange but the new size is out of stock
+id: uc2-08
+use_case: uc2
+title: Size exchange but the new size is out of stock
+channel: customer
+customer: CUST-0903
+language: en
+message: The Corsa from MV-10377 don't fit, could I exchange them for a 42?
+setup:
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-PAR-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: WH-US-NJ
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: WH-US-LAX
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-NYC-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-42
+    location: ST-LAX-01
+    on_hand: 0
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - no_exchange:
+      line: MV-10377-1
+  judge:
+  - Says the 42 is out of stock and offers alternatives (refund via return, another size) without inventing availability.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10377
+  - tool: get_inventory
+    args:
+      sku: VLC-COR-NER-42
+  answer: I'm sorry, the Corsa black in 42 is currently out of stock everywhere. I can create a return for a full
+    refund instead, or exchange for another size if one suits you. What would you prefer?

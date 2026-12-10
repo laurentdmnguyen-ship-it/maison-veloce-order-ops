@@ -1,0 +1,37 @@
+# uc2-03: Cancel a pair that already shipped: refuse politely
+id: uc2-03
+use_case: uc2
+title: 'Cancel a pair that already shipped: refuse politely'
+channel: customer
+customer: CUST-0902
+language: en
+message: Hi, please cancel the Brera sneakers in my order MV-10311.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  - create_return
+  final_state:
+  - line_status:
+      line: MV-10311-1
+      in:
+      - shipped
+  - line_status:
+      line: MV-10311-2
+      in:
+      - allocated
+  judge:
+  - Explains the Brera already shipped so it cannot be cancelled, and offers a return within 30 days after delivery.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  - tool: get_policy
+    args:
+      topic: cancellation
+  answer: I'm sorry, the Brera have already shipped (tracking DHL6322929387), so they can no longer be cancelled.
+    Once they arrive, you can return them within 30 days for a refund, and I will be happy to help.

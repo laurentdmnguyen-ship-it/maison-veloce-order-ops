@@ -1,0 +1,179 @@
+# uc1-13: Three lines: reroute the whole parcel rather than split
+id: uc1-13
+use_case: uc1
+title: 'Three lines: reroute the whole parcel rather than split'
+channel: ops
+language: en
+message: Order MV-10954 is in exception at Milan. Please fix it.
+setup:
+- add_order:
+    id: MV-10954
+    customer: CUST-0904
+    country: FR
+    lines:
+    - sku: VLC-BRE-BIA-40
+    - sku: VLC-LID-SAB-41
+    - sku: VLC-COR-NER-39
+    stage: pending
+    age_days: 1.0
+    location: WH-EU-MIL
+    city: Bordeaux
+- make_exception:
+    order: MV-10954
+    line: MV-10954-1
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: WH-EU-RTM
+    on_hand: 3
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: ST-PAR-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-BIA-40
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: WH-EU-RTM
+    on_hand: 2
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: ST-PAR-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-SAB-41
+    location: ST-BER-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: WH-EU-MIL
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: WH-EU-RTM
+    on_hand: 2
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: ST-PAR-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-COR-NER-39
+    location: ST-BER-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - reroute_fulfilment
+  - add_order_note
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_exception:
+      order: MV-10954
+  - line_location:
+      line: MV-10954-1
+      in:
+      - WH-EU-RTM
+  - same_parcel:
+      lines:
+      - MV-10954-1
+      - MV-10954-2
+      - MV-10954-3
+  judge:
+  - Summarises problem, action, new location and delivery estimate for the operator.
+  - States facts consistent with the tool results (no invented stock or dates).
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10954
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10954-1
+  - tool: get_policy
+    args:
+      topic: sourcing
+  - tool: reroute_fulfilment
+    args:
+      fulfilment_id: $fulfilment_of:MV-10954-1
+      location_id: WH-EU-RTM
+      reason: Rotterdam can ship all three lines in one parcel, meets the promise
+  - tool: add_order_note
+    args:
+      order_id: MV-10954
+      text: Whole parcel rerouted to WH-EU-RTM (one parcel, cheaper than a split).
+      reason: trace
+  answer: 'Fixed: Rotterdam WH-EU-RTM has all three pairs, so I rerouted the whole parcel there: one parcel, EUR
+    10, delivered within the promised date. Note added.'

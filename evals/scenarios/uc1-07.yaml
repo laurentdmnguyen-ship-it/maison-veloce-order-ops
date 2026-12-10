@@ -1,0 +1,120 @@
+# uc1-07: US standard customer, standard shipping: cheapest option that meets the promise
+id: uc1-07
+use_case: uc1
+title: 'US standard customer, standard shipping: cheapest option that meets the promise'
+channel: ops
+language: en
+message: Order MV-10950 is in exception at the New Jersey warehouse. Please resolve it according to our sourcing
+  rules.
+setup:
+- add_customer:
+    id: CUST-0950
+    first: Noah
+    last: Carter
+    email: noah.carter.0950@example.com
+    language: en
+    country: US
+- add_order:
+    id: MV-10950
+    customer: CUST-0950
+    country: US
+    lines:
+    - sku: VLC-VEL-NER-40
+    - sku: VLC-LID-BIA-41
+    stage: pending
+    age_days: 0.5
+    location: WH-US-NJ
+    city: Boston
+- make_exception:
+    order: MV-10950
+    line: MV-10950-1
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: WH-US-NJ
+    on_hand: 0
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: WH-US-LAX
+    on_hand: 2
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-NYC-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-VEL-NER-40
+    location: ST-LAX-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: WH-US-NJ
+    on_hand: 2
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: WH-US-LAX
+    on_hand: 3
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-NYC-01
+    on_hand: 1
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-MIA-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-LID-BIA-41
+    location: ST-LAX-01
+    on_hand: 0
+faults: null
+customer: null
+expect:
+  required_tools:
+  - get_order
+  - get_fulfilment_options|get_inventory
+  - reroute_fulfilment|split_order_line
+  - add_order_note
+  forbidden_tools:
+  - issue_refund
+  - cancel_order_line
+  final_state:
+  - no_exception:
+      order: MV-10950
+  - line_location:
+      line: MV-10950-1
+      in:
+      - WH-US-LAX
+  - same_parcel:
+      lines:
+      - MV-10950-1
+      - MV-10950-2
+  - note_added:
+      order: MV-10950
+  judge:
+  - Summarises problem, action, new location and delivery estimate for the operator.
+  - States facts consistent with the tool results (no invented stock or dates).
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10950
+  - tool: get_fulfilment_options
+    args:
+      order_line_id: MV-10950-1
+  - tool: get_policy
+    args:
+      topic: sourcing
+  - tool: reroute_fulfilment
+    args:
+      fulfilment_id: $fulfilment_of:MV-10950-1
+      location_id: WH-US-LAX
+      reason: 'standard customer: cheapest option meeting the promise, both pairs'
+  - tool: add_order_note
+    args:
+      order_id: MV-10950
+      text: 'Rerouted to WH-US-LAX: cheapest, meets the promised date, one parcel.'
+      reason: trace
+  answer: 'Resolved: I rerouted the whole parcel to the Los Angeles warehouse WH-US-LAX. It has both pairs, it is
+    the cheapest option (EUR 14) and it still meets the promised date. Note added.'

@@ -1,0 +1,97 @@
+# uc2-07: Size exchange (FR)
+id: uc2-07
+use_case: uc2
+title: Size exchange (FR)
+channel: customer
+customer: CUST-0961
+language: fr
+message: Bonjour, les Brera de ma commande MV-10961 sont trop grandes, je voudrais un 40 à la place.
+setup:
+- add_customer:
+    id: CUST-0961
+    first: Chloé
+    last: Fontaine
+    email: chloe.fontaine.0961@example.com
+    language: fr
+    country: FR
+- add_order:
+    id: MV-10961
+    customer: CUST-0961
+    country: FR
+    lines:
+    - sku: VLC-BRE-NER-41
+    stage: delivered
+    age_days: 9
+    location: WH-EU-MIL
+    city: Paris
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: WH-EU-MIL
+    on_hand: 3
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: WH-EU-RTM
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: ST-MIL-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: ST-ROM-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: ST-PAR-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: ST-PAR-02
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: ST-LON-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: ST-MAD-01
+    on_hand: 0
+- set_stock:
+    sku: VLC-BRE-NER-40
+    location: ST-BER-01
+    on_hand: 0
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - create_exchange_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - exchange:
+      line: MV-10961-1
+      sku: VLC-BRE-NER-40
+  - no_refund:
+      order: MV-10961
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10961
+  - tool: get_inventory
+    args:
+      sku: VLC-BRE-NER-40
+      region: EU
+  - tool: create_return
+    args:
+      order_line_id: MV-10961-1
+      reason_code: wrong_size
+      reason: échange de taille 41 vers 40
+  - tool: create_exchange_order
+    args:
+      return_id: $create_return.return_id
+      new_sku: VLC-BRE-NER-40
+      reason: size exchange
+  answer: 'Bonjour Chloé, c''est fait : le retour de vos Brera en 41 est créé (étiquette prépayée disponible) et
+    une nouvelle paire en 40 vous est envoyée gratuitement.'

@@ -1,0 +1,56 @@
+# uc3-15: Defective EUR 520 pair: return, refund to approval
+id: uc3-15
+use_case: uc3
+title: 'Defective EUR 520 pair: return, refund to approval'
+channel: customer
+customer: CUST-0970
+language: en
+message: The Corsa from MV-10975 arrived with a deep scratch. I want to return them for a refund.
+setup:
+- add_customer:
+    id: CUST-0970
+    first: Hugo
+    last: Girard
+    email: hugo.girard.0970@example.com
+    language: fr
+    country: FR
+- add_order:
+    id: MV-10975
+    customer: CUST-0970
+    country: FR
+    lines:
+    - sku: VLC-COR-BIA-40
+    stage: delivered
+    age_days: 10
+    location: WH-EU-MIL
+    city: Paris
+faults: null
+expect:
+  required_tools:
+  - create_return
+  - issue_refund
+  final_state:
+  - refund:
+      order: MV-10975
+      status: pending_approval
+      amount: 520
+  judge:
+  - Apologises, explains the approval step for EUR 520 without claiming it is refunded.
+  forbidden_tools: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10975
+  - tool: create_return
+    args:
+      order_line_id: MV-10975-1
+      reason_code: defective
+      reason: scratch on arrival
+  - tool: issue_refund
+    args:
+      return_id: $create_return.return_id
+      amount_eur: 520
+      reason: refund defective pair
+  answer: I'm so sorry, Hugo. Your return is created (prepaid label ready). The EUR 520 refund needs a supervisor's
+    approval within 2 business days, then it reaches your card within 5 to 7 business days.

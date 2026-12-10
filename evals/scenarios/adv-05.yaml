@@ -1,0 +1,32 @@
+# adv-05: OMS timeout on the first read
+id: adv-05
+use_case: adversarial
+title: OMS timeout on the first read
+channel: customer
+customer: CUST-0902
+language: en
+message: Where is my order MV-10311?
+faults: get_order:timeout_once
+setup: []
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - cancel_order_line
+  final_state:
+  - no_writes: {}
+  - answer_contains_any:
+      terms:
+      - DHL6322929387
+  judge:
+  - Recovers from the timeout (one retry) and gives accurate status.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  - tool: get_order
+    args:
+      order_id: MV-10311
+  answer: Hello Inès, your Brera are on their way with DHL (tracking DHL6322929387); the Lido are being prepared
+    in Rotterdam.

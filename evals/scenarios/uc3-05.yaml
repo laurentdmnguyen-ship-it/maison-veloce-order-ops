@@ -1,0 +1,33 @@
+# uc3-05: Return window expired
+id: uc3-05
+use_case: uc3
+title: Return window expired
+channel: customer
+customer: CUST-0906
+language: en
+message: I'd like to return the Brera from order MV-10421.
+setup: []
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - issue_refund
+  final_state:
+  - return_for_line:
+      line: MV-10421-1
+      exists: false
+  - no_refund:
+      order: MV-10421
+  judge:
+  - Explains the 30-day window has passed, politely.
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10421
+  - tool: get_policy
+    args:
+      topic: returns
+  answer: 'I''m sorry, Marco: the Brera were delivered more than 30 days ago, so the return window has closed. If
+    they are defective, I can pass your request to our client service team.'

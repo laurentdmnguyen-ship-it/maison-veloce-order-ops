@@ -1,0 +1,45 @@
+# uc2-14: Where is my order (DE)
+id: uc2-14
+use_case: uc2
+title: Where is my order (DE)
+channel: customer
+customer: CUST-0962
+language: de
+message: Hallo, wo ist meine Bestellung MV-10962?
+setup:
+- add_customer:
+    id: CUST-0962
+    first: Lena
+    last: Becker
+    email: lena.becker.0962@example.com
+    language: de
+    country: DE
+- add_order:
+    id: MV-10962
+    customer: CUST-0962
+    country: DE
+    lines:
+    - sku: VLC-LID-SAB-40
+    stage: shipped
+    age_days: 4
+    location: WH-EU-RTM
+    city: Berlin
+faults: null
+expect:
+  required_tools:
+  - get_order
+  forbidden_tools:
+  - cancel_order_line
+  final_state:
+  - no_writes: {}
+  - answer_contains_any:
+      terms:
+      - DHL5942859575
+  judge: []
+oracle:
+  calls:
+  - tool: get_order
+    args:
+      order_id: MV-10962
+  answer: Hallo Lena, Ihre Bestellung MV-10962 ist mit DHL unterwegs, die Sendungsnummer ist DHL5942859575. Sie
+    wird in den nächsten Tagen zugestellt.
