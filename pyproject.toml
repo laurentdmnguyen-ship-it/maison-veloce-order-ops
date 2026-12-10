@@ -1,4 +1,5 @@
 [project]
+license = "MIT"
 name = "maison-veloce-order-ops"
 version = "0.1.0"
 description = "A Claude order-operations agent on a mock OMS via MCP, with server-side guardrails, evals and a live visualisation."

@@ -137,3 +137,7 @@ run `vercel deploy --prod` from the repository root.
 - [IT handover](docs/si_handover.md): what it takes to plug this into a real OMS
 - [Agent Theater spec](docs/theater_spec.md)
 - [Demo video script](docs/video_script.md)
+
+## License
+
+[MIT](LICENSE) © 2026 Laurent Nguyen
