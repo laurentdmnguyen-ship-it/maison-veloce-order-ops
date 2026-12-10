@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Maison Veloce Order Ops</title><link rel="stylesheet" href="site.css"></head>
+<body><header class="top"><a class="logo" href="">MAISON VELOCE <span>Order Ops Agent</span></a><nav><a href="" class=on>Overview</a><a href="shop/">Storefront</a><a href="theater/">Agent Theater</a><a href="evals/">Evals</a></nav></header>
+<div class="disclaimer">Portfolio demo. Maison Veloce is a fictional brand; every order, customer and stock figure is synthetic.</div>
+<main><section class="hero"><h1>An order-operations agent for a luxury sneaker brand</h1>
+<p>Claude works the order management system of <i>Maison Veloce</i> (fictional: Milan, e-commerce, 40 boutiques in Europe
+and the US) through an MCP server: it resolves fulfilment exceptions in peak season, answers “where is my order?”,
+and handles returns and refunds behind server-side guardrails.</p>
+<p class="cta"><a class="btn" href="theater/">Watch the agent work</a> <a class="btn ghost" href="evals/">See the evals</a>
+<a class="btn ghost" href="https://github.com/">Source code</a></p></section>
+<section class="three">
+<div><h3>1 · Fulfilment exceptions</h3><p>A warehouse cannot pick a pair. The agent finds stock across 40 locations, applies the
+sourcing policy (VIC first, one parcel, cross-region last), reroutes or splits, and leaves a note.</p></div>
+<div><h3>2 · Where is my order?</h3><p>Customer channel, any of five languages. Scoped to the signed-in customer by the server:
+another customer's order simply does not exist for the agent.</p></div>
+<div><h3>3 · Returns & refunds</h3><p>Return window, personalised items, exchanges. Refunds above €500 are held for a supervisor by the
+OMS itself: the agent cannot issue them, whatever the prompt says.</p></div></section>
+<section class="arch"><h2>Architecture</h2><pre>
+ customer / operator ──► agent loop (Claude Messages API, prompt caching, adaptive thinking)
+                              │  tools as MCP (strict schemas)        └─► events ─► Agent Theater (live / replay)
+                              ▼
+                       oms-mcp server ── guardrails: scope per customer · mandatory reason on writes ·
+                              │                     refund approval threshold · state machine · audit log
+                              ▼
+                       mock OMS (SQLite, synthetic: 500 orders, 60 SKUs, 326 customers)
+</pre><p>Design decisions are written up as ADRs in the repository (loop vs Agent SDK, tool design and guardrails, eval design).</p></section>
+<section class="arch"><h2>What this public site does and does not do</h2><ul>
+<li>No model is called from this site and no API key is deployed. The Theater replays recorded event logs; each one is
+labelled <b>REPLAY</b> (a recorded model run) or <b>SIMULATED</b> (scripted reference solution through the real OMS).</li>
+<li>Eval figures come straight from the results files of the harness; the page says how many trials stand behind them.</li>
+</ul></section></main>
+<footer>Built with Claude (Messages API) and MCP · <a href="evals/">how it is evaluated</a></footer>
+</body></html>

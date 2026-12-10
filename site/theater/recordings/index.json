@@ -1,0 +1,20 @@
+[
+  {
+    "file": "demo-1.jsonl",
+    "title": "Use case 1 · Peak-season fulfilment exception",
+    "model": "scripted-oracle",
+    "kind": "simulated"
+  },
+  {
+    "file": "demo-2.jsonl",
+    "title": "Use case 2 · « Where is my order? » and a change",
+    "model": "scripted-oracle",
+    "kind": "simulated"
+  },
+  {
+    "file": "demo-3.jsonl",
+    "title": "Use case 3 · Return and refund with a guardrail",
+    "model": "scripted-oracle",
+    "kind": "simulated"
+  }
+]
