@@ -133,7 +133,12 @@ class Observer:
 
 def make_client() -> anthropic.AsyncAnthropic:
     # Explicit base URL: an ANTHROPIC_BASE_URL set for another tool must not redirect the agent.
-    return anthropic.AsyncAnthropic(base_url=os.getenv("AGENT_API_BASE_URL", "https://api.anthropic.com"))
+    # A user-scoped key (sk-ant-usr-) must name its workspace on every request.
+    workspace = os.getenv("ANTHROPIC_WORKSPACE_ID")
+    return anthropic.AsyncAnthropic(
+        base_url=os.getenv("AGENT_API_BASE_URL", "https://api.anthropic.com"),
+        default_headers={"anthropic-workspace-id": workspace} if workspace else None,
+    )
 
 
 async def run_agent(

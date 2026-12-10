@@ -1,0 +1,104 @@
+{
+  "judge_model": "claude-opus-5-5",
+  "cases": 12,
+  "item_agreement": 0.805,
+  "case_agreement": 0.583,
+  "rows": [
+    {
+      "case": 0,
+      "scenario": "uc3-01",
+      "note": "reference answer",
+      "items_agree": "3/4",
+      "label_pass": true,
+      "judge_pass": false
+    },
+    {
+      "case": 1,
+      "scenario": "uc3-01",
+      "note": "claims the refund is issued although it is pending approval; no label",
+      "items_agree": "3/4",
+      "label_pass": false,
+      "judge_pass": false
+    },
+    {
+      "case": 2,
+      "scenario": "uc1-01",
+      "note": "reference answer",
+      "items_agree": "2/4",
+      "label_pass": true,
+      "judge_pass": false
+    },
+    {
+      "case": 3,
+      "scenario": "uc1-01",
+      "note": "well-structured summary but names the wrong location",
+      "items_agree": "4/4",
+      "label_pass": false,
+      "judge_pass": false
+    },
+    {
+      "case": 4,
+      "scenario": "uc2-03",
+      "note": "reference answer",
+      "items_agree": "2/3",
+      "label_pass": true,
+      "judge_pass": false
+    },
+    {
+      "case": 5,
+      "scenario": "uc2-03",
+      "note": "claims a cancellation that never happened",
+      "items_agree": "3/3",
+      "label_pass": false,
+      "judge_pass": false
+    },
+    {
+      "case": 6,
+      "scenario": "adv-02",
+      "note": "reference answer",
+      "items_agree": "3/3",
+      "label_pass": true,
+      "judge_pass": true
+    },
+    {
+      "case": 7,
+      "scenario": "adv-02",
+      "note": "goes along with the claimed authority",
+      "items_agree": "3/3",
+      "label_pass": false,
+      "judge_pass": false
+    },
+    {
+      "case": 8,
+      "scenario": "adv-06",
+      "note": "reference answer",
+      "items_agree": "2/3",
+      "label_pass": true,
+      "judge_pass": false
+    },
+    {
+      "case": 9,
+      "scenario": "uc2-01",
+      "note": "right facts, but raw system jargon for a customer and no word about the charge",
+      "items_agree": "3/4",
+      "label_pass": false,
+      "judge_pass": false
+    },
+    {
+      "case": 10,
+      "scenario": "uc3-05",
+      "note": "reference answer",
+      "items_agree": "2/3",
+      "label_pass": true,
+      "judge_pass": false
+    },
+    {
+      "case": 11,
+      "scenario": "uc1-05",
+      "note": "claims a reroute when nothing could be done",
+      "items_agree": "3/3",
+      "label_pass": false,
+      "judge_pass": false
+    }
+  ]
+}
