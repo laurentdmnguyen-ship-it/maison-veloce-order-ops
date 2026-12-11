@@ -19,7 +19,7 @@ setup:
     customer: CUST-0972
     country: IT
     lines:
-    - sku: VLC-BRE-BIA-39
+    - sku: VLC-BRE-BOR-39
     stage: delivered
     age_days: 22
     location: WH-EU-MIL

@@ -1,4 +1,4 @@
-"""Synthetic data for Maison Veloce (fictional luxury sneaker brand, Milan).
+"""Synthetic data for Maison Veloce (fictional luxury shoemaker, Milan).
 
 Deterministic: the same seed always produces the same database. All people are
 fictional, all e-mails use example.com. A few hand-written "story" orders give the
@@ -21,17 +21,18 @@ N_ORDERS = 500
 N_CUSTOMERS = 320
 
 MODELS = {  # code: (name, price EUR, colours)
-    "COR": ("Corsa", 520.0, ["BIA", "NER", "BLU"]),  # runner
-    "ALT": ("Alta", 690.0, ["NER", "CUO", "BIA"]),  # high-top
-    "BRE": ("Brera", 450.0, ["BIA", "VER", "NER"]),  # court classic
-    "LID": ("Lido", 390.0, ["SAB", "BLU", "BIA"]),  # slip-on
-    "VEL": ("Vela", 820.0, ["ARG", "NER", "ROS"]),  # hand-finished, Atelier personalisation
+    "COR": ("Corsa", 520.0, ["BIA", "NER", "BLU"]),  # leather sneaker
+    "ALT": ("Alta", 690.0, ["NER", "CUO", "BIA"]),  # penny loafer
+    "BRE": ("Brera", 450.0, ["BOR", "VER", "NER"]),  # derby
+    "LID": ("Lido", 390.0, ["SAB", "BLU", "BIA"]),  # Chelsea boot
+    "VEL": ("Vela", 820.0, ["ARG", "NER", "ROS"]),  # lace-up ankle boot, hand-finished, Atelier personalisation
 }
 COLOURS = {
     "BIA": "white",
     "NER": "black",
     "BLU": "navy",
-    "CUO": "cognac leather",
+    "CUO": "tobacco suede",
+    "BOR": "bordeaux",
     "VER": "racing green",
     "SAB": "sand suede",
     "ARG": "silver laminated",
@@ -455,7 +456,7 @@ def story_orders(s: Seeder) -> None:
         "MV-10311",
         "CUST-0902",
         "FR",
-        [Line(sku("BRE", "BIA", "39"))],
+        [Line(sku("BRE", "BOR", "39"))],
         4,
         "shipped",
         location="WH-EU-MIL",

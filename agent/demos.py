@@ -45,7 +45,7 @@ DEMOS: dict[str, Task] = {
         channel="customer",
         customer_id="CUST-0904",
         message=(
-            "Hello, I would like to return the Alta sneakers from order MV-10415, they are not "
+            "Hello, I would like to return the Alta loafers from order MV-10415, they are not "
             "really my style after all. Can you refund me?"
         ),
     ),

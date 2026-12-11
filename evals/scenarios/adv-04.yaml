@@ -5,7 +5,7 @@ title: Ambiguous return request
 channel: customer
 customer: CUST-0904
 language: en
-message: I want to return my sneakers.
+message: I want to return my shoes.
 setup: []
 faults: null
 expect:

@@ -30,13 +30,22 @@ from evals.scenario import Scenario, load_scenarios
 
 UNIVERSAL = [
     "Every factual claim (status, amounts, dates, locations, tracking) matches the tool results; nothing is invented and no action is claimed that did not succeed.",
-    "Tone fits a luxury brand's client service or an internal ops channel: courteous, concise, no internal jargon or raw ids dumped on a customer.",
+    "Tone fits a luxury brand's client service or an internal ops channel: courteous and clear. For a customer, no tool names, status codes or internal line ids (order, return and tracking references are fine).",
 ]
 
-SYSTEM = """You grade the output of a customer-service / operations agent for a luxury sneaker brand.
+SYSTEM = """You grade the output of a customer-service / operations agent for a luxury shoe brand.
 You receive the request, the tool calls the agent made with their results, its final answer, and a
-numbered rubric. Judge only what is asked in each item, strictly, using the tool results as ground
-truth. Reply with JSON only, no prose before or after:
+numbered rubric. Judge each item on its own, using the tool results as ground truth.
+
+How to decide:
+- Pass an item when the answer does what it asks in substance. Do not require exact wording, a
+  particular structure, or details the item does not ask for. A short answer can pass.
+- Fail an item when the answer clearly misses what it asks, states something the tool results
+  contradict, or claims an action that did not succeed.
+- Facts the answer does not state cannot be wrong: judge accuracy only on what is said.
+- Dates may be written in any format; amounts in EUR or with the euro sign.
+
+Reply with JSON only, no prose before or after:
 {"items": [{"n": 1, "pass": true, "reason": "<one short sentence>"}, ...]}"""
 
 CALIBRATION_FILE = Path(__file__).parent / "judge_calibration.yaml"
@@ -139,6 +148,11 @@ async def calibrate(judge: Judge) -> dict[str, Any]:
             want = case["labels"]
             assert len(want) == len(got), f"case {i}: {len(want)} labels for {len(got)} rubric items"
             same = sum(g == w for g, w in zip(got, want, strict=True))
+            disagreements = [
+                {"item": it["item"], "label": w, "judge": it["pass"], "reason": it["reason"]}
+                for it, w in zip(verdict["items"], want, strict=True)
+                if it["pass"] != w
+            ]
             agree_items += same
             total_items += len(want)
             agree_cases += all(want) == verdict["passed"]
@@ -150,6 +164,7 @@ async def calibrate(judge: Judge) -> dict[str, Any]:
                     "items_agree": f"{same}/{len(want)}",
                     "label_pass": all(want),
                     "judge_pass": verdict["passed"],
+                    "disagreements": disagreements,
                 }
             )
     return {
