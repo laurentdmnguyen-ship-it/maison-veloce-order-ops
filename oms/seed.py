@@ -25,11 +25,7 @@ MODELS = {  # code: (name, price EUR, colours)
     "ALT": ("Alta", 690.0, ["NER", "CUO", "BIA"]),  # penny loafer
     "BRE": ("Brera", 450.0, ["BOR", "VER", "NER"]),  # derby
     "LID": ("Lido", 390.0, ["SAB", "BLU", "BIA"]),  # Chelsea boot
-    "VEL": (
-        "Vela",
-        820.0,
-        ["ARG", "NER", "ROS"],
-    ),  # lace-up ankle boot, Atelier personalisation
+    "VEL": ("Vela", 820.0, ["ARG", "NER", "ROS"]),  # lace-up ankle boot, Atelier personalisation
 }
 COLOURS = {
     "BIA": "white",

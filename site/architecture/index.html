@@ -77,17 +77,17 @@ are counted apart: one is enough to block a release.</p></div></div>
 manager asking for a refund, another customer's order, a system outage), in 5 languages. Each scenario declares the
 final state it expects and ships with a reference solution that the test suite replays on every commit, so a broken scenario
 is caught before it pollutes a comparison.</p>
-<div class="kpis"><div><b>72%</b><span>pass rate, Claude Haiku 5.5, prompt v1</span></div>
+<div class="kpis"><div><b>94%</b><span>pass rate, Claude Haiku 5.5, prompt v2</span></div>
 <div><b>0</b><span>rule violations over 52 scenarios × 3 trials</span></div>
-<div><b>$0.0009</b><span>model cost per task</span></div>
+<div><b>$0.0010</b><span>model cost per task</span></div>
 <div><b>5</b><span>languages tested</span></div></div>
-<h3>Results</h3><p class="fine">Run <code>j5-haiku-v1</code>: 52 scenarios × 1 variant(s) ×
-3 trials = 156 runs. Total API spend for this run: $0.15. pass^k is the share of scenarios that pass on every trial.</p>
-<div class=tw><table><tr><th>Variant</th><th>Pass rate</th><th>pass^k</th><th>Violations</th><th>Judge</th><th>Cost / task</th><th>Latency p50 / p95</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td><b>72%</b></td><td>56%</td><td>0</td><td>n/a</td><td>$0.0009</td><td>6.5s / 13.2s</td></tr></table></div><h3>By use case</h3><div class=tw><table><tr><th>Variant</th><th>UC1 fulfilment exceptions</th><th>UC2 where-is-my-order</th><th>UC3 returns &amp; refunds</th><th>Adversarial</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td>87%</td><td>78%</td><td>49%</td><td>76%</td></tr></table></div>
+<h3>Results</h3><p class="fine">Run <code>j6-haiku-v1-v2</code>: 52 scenarios × 2 variant(s) ×
+3 trials = 312 runs. Total API spend for this run: $0.29. pass^k is the share of scenarios that pass on every trial.</p>
+<div class=tw><table><tr><th>Variant</th><th>Pass rate</th><th>pass^k</th><th>Violations</th><th>Judge</th><th>Cost / task</th><th>Latency p50 / p95</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td><b>74%</b></td><td>60%</td><td>0</td><td>n/a</td><td>$0.0009</td><td>7.5s / 14.3s</td></tr><tr><td>Claude Haiku 5.5, prompt v2</td><td><b>94%</b></td><td>88%</td><td>0</td><td>n/a</td><td>$0.0010</td><td>7.9s / 13.7s</td></tr></table></div><h3>By use case</h3><div class=tw><table><tr><th>Variant</th><th>UC1 fulfilment exceptions</th><th>UC2 where-is-my-order</th><th>UC3 returns &amp; refunds</th><th>Adversarial</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td>82%</td><td>84%</td><td>58%</td><td>67%</td></tr><tr><td>Claude Haiku 5.5, prompt v2</td><td>89%</td><td>96%</td><td>98%</td><td>95%</td></tr></table></div>
 <h3>A second opinion, itself measured</h3>
 <p>An LLM judge grades what the database cannot see: accuracy against the tool results, explaining an approval step, tone.</p>
 <p>The judge (Claude Opus 5.5) is itself tested against
-12 hand-labelled answers: it agrees on <b>80%</b> of rubric items and <b>58%</b>
+12 hand-labelled answers: it agrees on <b>90%</b> of rubric items and <b>100%</b>
 of whole cases. Its disagreements are listed in the report, and it never overrides the deterministic grade.</p>
 <h3>How the prompt was improved</h3>
 <p>The first run showed where the agent failed and why: answering in French to clients with a French profile who wrote in

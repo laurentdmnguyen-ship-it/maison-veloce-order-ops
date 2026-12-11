@@ -117,7 +117,7 @@ async def run_trial(
         served_models=served,
     )
     if judge is not None and sc.expect.judge and variant.model != "oracle":
-        record["judge"] = await judge.evaluate(sc, calls, answer)
+        record["judge"] = await judge.evaluate(sc, calls, answer, db)
     db.unlink(missing_ok=True)
     return record
 
