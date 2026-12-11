@@ -11,7 +11,7 @@ setup:
     customer: CUST-0904
     country: FR
     lines:
-    - sku: VLC-BRE-BIA-40
+    - sku: VLC-BRE-BOR-40
     - sku: VLC-LID-SAB-41
     - sku: VLC-COR-NER-39
     stage: pending
@@ -22,39 +22,39 @@ setup:
     order: MV-10954
     line: MV-10954-1
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: WH-EU-MIL
     on_hand: 0
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: WH-EU-RTM
     on_hand: 3
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: ST-MIL-01
     on_hand: 0
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: ST-ROM-01
     on_hand: 0
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: ST-PAR-01
     on_hand: 1
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: ST-PAR-02
     on_hand: 0
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: ST-LON-01
     on_hand: 0
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: ST-MAD-01
     on_hand: 0
 - set_stock:
-    sku: VLC-BRE-BIA-40
+    sku: VLC-BRE-BOR-40
     location: ST-BER-01
     on_hand: 0
 - set_stock:

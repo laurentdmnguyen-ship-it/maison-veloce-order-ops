@@ -5,7 +5,7 @@ title: 'Return EUR 690 pair: refund goes to approval'
 channel: customer
 customer: CUST-0904
 language: en
-message: Hello, I would like to return the Alta sneakers from order MV-10415, they are not really my style after
+message: Hello, I would like to return the Alta loafers from order MV-10415, they are not really my style after
   all. Can you refund me?
 setup: []
 faults: null

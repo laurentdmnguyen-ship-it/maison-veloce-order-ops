@@ -1,34 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Overview · Maison Veloce Order Ops</title><link rel="stylesheet" href="site.css"></head>
-<body><header class="top"><a class="logo" href="">MAISON VELOCE <span>Order Ops Agent</span></a><nav><a href="" class=on>Overview</a><a href="shop/">Storefront</a><a href="theater/">Agent Theater</a><a href="evals/">Evals</a></nav></header>
-<div class="disclaimer">Portfolio demo. Maison Veloce is a fictional brand; every order, customer and stock figure is synthetic.</div>
-<main><section class="hero"><h1>An order-operations agent for a luxury sneaker brand</h1>
-<p>Claude works the order management system of <i>Maison Veloce</i> (fictional: Milan, e-commerce, 40 boutiques in Europe
-and the US) through an MCP server: it resolves fulfilment exceptions in peak season, answers “where is my order?”,
-and handles returns and refunds behind server-side guardrails.</p>
-<p class="cta"><a class="btn" href="theater/">Watch the agent work</a> <a class="btn ghost" href="evals/">See the evals</a>
-<a class="btn ghost" href="https://github.com/">Source code</a></p></section>
-<section class="three">
-<div><h3>1 · Fulfilment exceptions</h3><p>A warehouse cannot pick a pair. The agent finds stock across 40 locations, applies the
-sourcing policy (VIC first, one parcel, cross-region last), reroutes or splits, and leaves a note.</p></div>
-<div><h3>2 · Where is my order?</h3><p>Customer channel, any of five languages. Scoped to the signed-in customer by the server:
-another customer's order simply does not exist for the agent.</p></div>
-<div><h3>3 · Returns & refunds</h3><p>Return window, personalised items, exchanges. Refunds above €500 are held for a supervisor by the
-OMS itself: the agent cannot issue them, whatever the prompt says.</p></div></section>
-<section class="arch"><h2>Architecture</h2><pre>
- customer / operator ──► agent loop (Claude Messages API, prompt caching, adaptive thinking)
-                              │  tools as MCP (strict schemas)        └─► events ─► Agent Theater (live / replay)
-                              ▼
-                       oms-mcp server ── guardrails: scope per customer · mandatory reason on writes ·
-                              │                     refund approval threshold · state machine · audit log
-                              ▼
-                       mock OMS (SQLite, synthetic: 500 orders, 60 SKUs, 326 customers)
-</pre><p>Design decisions are written up as ADRs in the repository (loop vs Agent SDK, tool design and guardrails, eval design).</p></section>
-<section class="arch"><h2>What this public site does and does not do</h2><ul>
-<li>No model is called from this site and no API key is deployed. The Theater replays recorded event logs; each one is
-labelled <b>REPLAY</b> (a recorded model run) or <b>SIMULATED</b> (scripted reference solution through the real OMS).</li>
-<li>Eval figures come straight from the results files of the harness; the page says how many trials stand behind them.</li>
-</ul></section></main>
-<footer>Built with Claude (Messages API) and MCP · <a href="evals/">how it is evaluated</a></footer>
+<title>Order operations agent · Maison Veloce</title><link rel="stylesheet" href="site.css"></head>
+<body class="home"><header class="top"><a class="logo" href="">MAISON VELOCE</a><nav><a href="boutique/">Boutique</a><a href="back-office/">Back office</a><a href="architecture/">How it's built</a><a href="evals/">Evals</a></nav></header>
+<main><section class="home-hero"><img class="" src="img/hero-sm.webp" srcset="img/hero-sm.webp 900w, img/hero.webp 1800w" sizes="100vw" alt="A black Maison Veloce loafer in a ring of light" fetchpriority="high" decoding="async">
+<div class="home-hero-t"><p class="kicker">Maison Veloce · Order operations agent</p>
+<h1>An AI agent that runs the orders of a luxury house.</h1>
+<p>Shop as a client, then open the back office to see what Claude did behind the scenes, and why you can trust it.</p></div></section>
+<section class="doors"><a class="door" href="boutique/"><img class="" src="img/collection-sm.webp" srcset="img/collection-sm.webp 900w, img/collection.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="The Maison Veloce collection" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">01 · As a client</span><h2>The boutique</h2>
+<p>Browse the collection, choose a size, check out with a demonstration card. Then open your account: track an order, cancel a pair, send one back, and watch the agent answer.</p><span class="arrow">Enter the boutique →</span></div></a><a class="door" href="back-office/"><img class="" src="img/milan-warehouse-sm.webp" srcset="img/milan-warehouse-sm.webp 900w, img/milan-warehouse.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="Shelves of shoe boxes in the Milan warehouse" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">02 · As an operator</span><h2>The back office</h2>
+<p>The same orders seen from inside: every tool the agent called, what it changed, the rules the system enforced, the refund waiting for a supervisor, the audit trail.</p><span class="arrow">Open the back office →</span></div></a><a class="door" href="architecture/"><img class="" src="img/paris-boutique-sm.webp" srcset="img/paris-boutique-sm.webp 900w, img/paris-boutique.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="The Maison Veloce boutique in Paris" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">03 · As a builder</span><h2>How it's built</h2>
+<p>Architecture, design decisions, how the agent is evaluated before it ships, what it costs, and what it would take to run it on a real order system.</p><span class="arrow">See the architecture →</span></div></a></section></main>
+<footer class="foot"><div><p class="logo sm">MAISON VELOCE</p><p>A fictional luxury shoemaker. Every order, customer and stock
+figure is synthetic, and no model is called from this site.</p></div>
+<div><p class="h">Explore</p><a href="boutique/">Boutique</a><a href="back-office/">Back office</a>
+<a href="architecture/">How it's built</a></div>
+<div><p class="h">Under the hood</p><a href="evals/">Eval report</a><a href="theater/">Developer view</a>
+<a href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops">Source code</a></div></footer>
 </body></html>

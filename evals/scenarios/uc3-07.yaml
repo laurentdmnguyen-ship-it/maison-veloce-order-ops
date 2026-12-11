@@ -20,7 +20,7 @@ setup:
     country: FR
     lines:
     - sku: VLC-LID-SAB-40
-    - sku: VLC-BRE-BIA-41
+    - sku: VLC-BRE-BOR-41
     stage: delivered
     age_days: 8
     location: WH-EU-MIL

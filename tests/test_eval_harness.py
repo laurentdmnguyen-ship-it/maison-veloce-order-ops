@@ -98,3 +98,25 @@ async def test_spend_cap_stops_new_trials(tmp_path: Path) -> None:
     rows = out.read_text().splitlines()
     spend = json.loads((tmp_path / "r" / "spend.json").read_text())
     assert len(rows) == 1 and spend["skipped_trials"] == 2
+
+
+def test_judge_sees_the_session_the_agent_sees(tmp_path: Path) -> None:
+    from evals.judge import session_context
+    from oms.db import connect
+
+    db = tmp_path / "oms.sqlite"
+    conn = connect(db)
+    conn.execute("CREATE TABLE customers (id TEXT, first_name TEXT, last_name TEXT, tier TEXT)")
+    (sc,) = load_scenarios(ids=["uc3-01"])
+    conn.execute("INSERT INTO customers VALUES (?, 'Ada', 'Test', 'gold')", (sc.customer,))
+    conn.close()
+    session = session_context(sc, db)
+    assert session is not None and "Ada Test" in session
+    prompt, _ = build_prompt(sc, [], "ok", session)
+    assert prompt.startswith("<session>") and "Ada Test" in prompt
+
+
+def test_judge_sees_brand_policies() -> None:
+    (sc,) = load_scenarios(ids=["uc3-01"])
+    prompt, _ = build_prompt(sc, [], "ok")
+    assert "<brand_policies>" in prompt and "original payment method" in prompt and "prepaid" in prompt

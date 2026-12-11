@@ -5,7 +5,7 @@ title: 'Cancel a pair that already shipped: refuse politely'
 channel: customer
 customer: CUST-0902
 language: en
-message: Hi, please cancel the Brera sneakers in my order MV-10311.
+message: Hi, please cancel the Brera derbies in my order MV-10311.
 setup: []
 faults: null
 expect:

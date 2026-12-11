@@ -1,6 +1,6 @@
 # Maison Veloce Order Ops Agent
 
-A Claude agent that works the order management system (OMS) of a luxury sneaker house through
+A Claude agent that works the order management system (OMS) of a luxury shoemaker through
 MCP, with guardrails enforced by the server, an eval harness that grades the **final state of
 the system** rather than the wording, and a live visualisation of what the agent does.
 
@@ -8,8 +8,13 @@ the system** rather than the wording, and a live visualisation of what the agent
 > wholesale). The OMS is a generic mock written for this project. Every order, customer and stock
 > figure is synthetic, generated from a fixed seed.
 
-**Demo site:** static, no API key deployed: storefront, Agent Theater replays, eval report
-(see [Deploying the demo site](#deploying-the-demo-site)).
+**Demo site:** static, no API key deployed. Three spaces, each on its own page: a **boutique**
+browsed freely (collection, product page, bag, checkout with a demonstration card and 3-D Secure,
+confirmation email, then "My account" where post-purchase moments replay real recorded agent
+runs), a **back office** showing the same runs from the operator's side (steps, tools, guardrails,
+refund approvals, audit log), and **How it's built** (architecture, design decisions, eval
+results, limits, path to production). Plus the full eval report and a developer view of the raw
+events (see [Deploying the demo site](#deploying-the-demo-site)).
 
 ## Three use cases
 
@@ -41,6 +46,7 @@ customer / operator ──► agent loop: Claude Messages API, manual tool loop 
 | `agent/` | Agent loop, prompts (`agent/prompts/v*.md`), events, demos, Theater server |
 | `evals/` | 52 scenarios, graders, oracle replays, runner, LLM judge, reports |
 | `theater/` | Agent Theater front end (vanilla JS, no assets) and recordings |
+| `site_src/` | Demo site front end: boutique, back office, shared agent narration, photography, stylesheet |
 | `site/` | Generated static demo site (Vercel) |
 | `docs/` | ADRs, business case, security & governance, IT handover, Theater spec, video script |
 
@@ -104,7 +110,18 @@ published there, with the number of trials behind them. Until the first model ru
 published, `oracle.md` shows the reference solutions passing the harness (a check of the
 scenarios, not of the agent).
 
-## Agent Theater
+## Boutique and back office
+
+`/boutique/` is a storefront whose availability comes from the synthetic OMS. Checkout is a
+demonstration: nothing is sent and no payment is taken. "My account" holds three demo clients
+whose orders went through the real agent (`theater/recordings/`): Élise's fulfilment exception,
+Inès's "where is my order?" with a cancellation, Sophie's return with a refund held for approval.
+The concierge replays the recorded conversation. `/back-office/` shows each run as an operator
+would: numbered steps in plain language (raw tool calls on demand), the order before and after
+from the recorded `oms_state` events, guardrails, the approval queue and the audit log.
+`/architecture/` reads its eval figures from `evals/reports/latest.md`; nothing is typed by hand.
+
+## Agent Theater (developer view)
 
 A from-scratch visualisation of the event stream. Each tool call moves the agent to a station
 (Orders, Stock, Policies, Dispatch, Returns, Till, Supervisor, Notes). The side panel shows the
@@ -124,7 +141,7 @@ through the real OMS, no model). See [docs/theater_spec.md](docs/theater_spec.md
 ## Deploying the demo site
 
 ```bash
-make site           # regenerates site/ from the seed, recordings and reports
+make site           # regenerates site/ from site_src/, the seed, recordings and reports
 ```
 
 `site/` is plain static HTML (`vercel.json`: no build step). Import the repository in Vercel, or

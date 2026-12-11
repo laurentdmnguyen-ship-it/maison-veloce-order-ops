@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import shutil
 import sys
+from pathlib import Path
 
 from agent.config import ROOT, Settings
 from agent.events import EventSink
@@ -43,11 +45,22 @@ DEMOS: dict[str, Task] = {
         channel="customer",
         customer_id="CUST-0904",
         message=(
-            "Hello, I would like to return the Alta sneakers from order MV-10415, they are not "
+            "Hello, I would like to return the Alta loafers from order MV-10415, they are not "
             "really my style after all. Can you refund me?"
         ),
     ),
 }
+
+
+def update_index(dest: Path, title: str, model: str) -> None:
+    """Keep theater/recordings/index.json in step with what was just recorded (a real model run)."""
+    index_path = dest.parent / "index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else []
+    entry = {"file": dest.name, "title": title, "model": model, "kind": "real"}
+    index = [entry if e["file"] == dest.name else e for e in index]
+    if not any(e["file"] == dest.name for e in index):
+        index.append(entry)
+    index_path.write_text(json.dumps(index, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 async def run_demo(key: str, settings: Settings, record: bool) -> None:
@@ -62,6 +75,7 @@ async def run_demo(key: str, settings: Settings, record: bool) -> None:
         dest = ROOT / "theater" / "recordings" / f"demo-{key}.jsonl"
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(log, dest)
+        update_index(dest, DEMOS[key].title, settings.model)
         print(f"recorded -> {dest.relative_to(ROOT)}")
     if result.stop_reason not in ("end_turn",):
         sys.exit(f"demo {key} ended with {result.stop_reason}")
