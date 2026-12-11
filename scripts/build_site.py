@@ -413,7 +413,18 @@ def build_architecture(rep: dict[str, Any] | None, snap: dict[str, Any]) -> str:
     if cal:
         cal_html = f"""<p>The judge ({esc(cal["judge_model"].replace("claude-", "Claude ").replace("-5-5", " 5.5").title())}) is itself tested against
 {cal["cases"]} hand-labelled answers: it agrees on <b>{cal["item_agreement"]:.0%}</b> of rubric items and <b>{cal["case_agreement"]:.0%}</b>
-of whole cases. Its disagreements are listed in the report, and it never overrides the deterministic grade.</p>"""
+of whole cases, up from 80% and 58% before it was shown what the agent sees (the signed-in client, the brand's policies):
+it was failing true statements as invented. The remaining disagreements are listed in the report, and the judge never
+overrides the deterministic grade.</p>"""
+    big = parse_report(REPORTS / "j6-sonnet-v2-judge.md")
+    big_html = ""
+    if big:
+        r = big["summary"][-1]
+        big_html = (
+            f"<p>The larger model, {esc(variant_label(r['Variant']))}, scores {esc(_pct(r['Pass rate (mean ± sd over trials)']))} "
+            f"on the same checks with the judge on ({esc(r.get('Judge pass', 'n/a'))} judge pass), at {esc(r['Cost / task'])} per task: "
+            "the small model with the better prompt does as well for a fraction of the cost.</p>"
+        )
     body = f"""<section class="page-hero"><p class="kicker">How it's built</p>
 <h1>Designed the way I would scope it for a client.</h1>
 <p class="lead">Start from the business problem, keep the rules in the system rather than in the prompt, and measure quality
@@ -468,15 +479,15 @@ manager asking for a refund, another customer's order, a system outage), in {n_l
 final state it expects and ships with a reference solution that the test suite replays on every commit, so a broken scenario
 is caught before it pollutes a comparison.</p>
 {kpi}
-<h3>Results</h3>{results_html(rep)}
+<h3>Results</h3>{results_html(rep)}{big_html}
 <h3>A second opinion, itself measured</h3>
 <p>An LLM judge grades what the database cannot see: accuracy against the tool results, explaining an approval step, tone.</p>
 {cal_html}
 <h3>How the prompt was improved</h3>
 <p>The first run showed where the agent failed and why: answering in French to clients with a French profile who wrote in
 English, asking clients to confirm a pair was unworn instead of creating the return, moving a whole order across regions
-instead of splitting it, and once naming an internal client tier. Prompt v2 addresses each, and the same suite measures the
-change. Cheapest model first: if the small model passes, the larger one is not needed.</p>
+instead of splitting it, and once naming an internal client tier. Prompt v2 addresses each, and the same suite, run three
+times per scenario, measures the change. Cheapest model first: if the small model passes, the larger one is not needed.</p>
 <p><a class="link" href="../evals/">Full eval report and scenario catalogue</a></p></div></section>
 
 <section id="limits" class="block"><div class="block-h"><p class="kicker">05</p><h2>What I would tell a client</h2></div><div class="block-b">
@@ -488,6 +499,9 @@ scenarios that no prompt change has seen.</li>
 <li><b>The judge is calibrated on {cal["cases"] if cal else 12} cases.</b> Enough to spot a strict or lenient judge, not to certify it.</li>
 <li><b>The site replays recorded runs.</b> Real model calls, recorded once, so the demo costs nothing and never fails on stage.
 The live version runs locally with an API key.</li>
+<li><b>Some errors remain.</b> The agent still sometimes answers in French to a client with a French profile who
+writes in English, and in one scenario ships a whole parcel from the US instead of only the missing pair. Both are listed in
+the report, with their likely cause.</li>
 <li><b>The order system is a mock.</b> The tool contract is what carries over; the adapters behind it are integration work.</li></ul>
 </div></section>
 

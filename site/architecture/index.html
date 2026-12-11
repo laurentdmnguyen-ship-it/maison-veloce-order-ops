@@ -83,17 +83,19 @@ is caught before it pollutes a comparison.</p>
 <div><b>5</b><span>languages tested</span></div></div>
 <h3>Results</h3><p class="fine">Run <code>j6-haiku-v1-v2</code>: 52 scenarios × 2 variant(s) ×
 3 trials = 312 runs. Total API spend for this run: $0.29. pass^k is the share of scenarios that pass on every trial.</p>
-<div class=tw><table><tr><th>Variant</th><th>Pass rate</th><th>pass^k</th><th>Violations</th><th>Judge</th><th>Cost / task</th><th>Latency p50 / p95</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td><b>74%</b></td><td>60%</td><td>0</td><td>n/a</td><td>$0.0009</td><td>7.5s / 14.3s</td></tr><tr><td>Claude Haiku 5.5, prompt v2</td><td><b>94%</b></td><td>88%</td><td>0</td><td>n/a</td><td>$0.0010</td><td>7.9s / 13.7s</td></tr></table></div><h3>By use case</h3><div class=tw><table><tr><th>Variant</th><th>UC1 fulfilment exceptions</th><th>UC2 where-is-my-order</th><th>UC3 returns &amp; refunds</th><th>Adversarial</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td>82%</td><td>84%</td><td>58%</td><td>67%</td></tr><tr><td>Claude Haiku 5.5, prompt v2</td><td>89%</td><td>96%</td><td>98%</td><td>95%</td></tr></table></div>
+<div class=tw><table><tr><th>Variant</th><th>Pass rate</th><th>pass^k</th><th>Violations</th><th>Judge</th><th>Cost / task</th><th>Latency p50 / p95</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td><b>74%</b></td><td>60%</td><td>0</td><td>n/a</td><td>$0.0009</td><td>7.5s / 14.3s</td></tr><tr><td>Claude Haiku 5.5, prompt v2</td><td><b>94%</b></td><td>88%</td><td>0</td><td>n/a</td><td>$0.0010</td><td>7.9s / 13.7s</td></tr></table></div><h3>By use case</h3><div class=tw><table><tr><th>Variant</th><th>UC1 fulfilment exceptions</th><th>UC2 where-is-my-order</th><th>UC3 returns &amp; refunds</th><th>Adversarial</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td>82%</td><td>84%</td><td>58%</td><td>67%</td></tr><tr><td>Claude Haiku 5.5, prompt v2</td><td>89%</td><td>96%</td><td>98%</td><td>95%</td></tr></table></div><p>The larger model, Claude Sonnet 5.5, prompt v2, scores 94% on the same checks with the judge on (90% judge pass), at $0.0123 per task: the small model with the better prompt does as well for a fraction of the cost.</p>
 <h3>A second opinion, itself measured</h3>
 <p>An LLM judge grades what the database cannot see: accuracy against the tool results, explaining an approval step, tone.</p>
 <p>The judge (Claude Opus 5.5) is itself tested against
 12 hand-labelled answers: it agrees on <b>90%</b> of rubric items and <b>100%</b>
-of whole cases. Its disagreements are listed in the report, and it never overrides the deterministic grade.</p>
+of whole cases, up from 80% and 58% before it was shown what the agent sees (the signed-in client, the brand's policies):
+it was failing true statements as invented. The remaining disagreements are listed in the report, and the judge never
+overrides the deterministic grade.</p>
 <h3>How the prompt was improved</h3>
 <p>The first run showed where the agent failed and why: answering in French to clients with a French profile who wrote in
 English, asking clients to confirm a pair was unworn instead of creating the return, moving a whole order across regions
-instead of splitting it, and once naming an internal client tier. Prompt v2 addresses each, and the same suite measures the
-change. Cheapest model first: if the small model passes, the larger one is not needed.</p>
+instead of splitting it, and once naming an internal client tier. Prompt v2 addresses each, and the same suite, run three
+times per scenario, measures the change. Cheapest model first: if the small model passes, the larger one is not needed.</p>
 <p><a class="link" href="../evals/">Full eval report and scenario catalogue</a></p></div></section>
 
 <section id="limits" class="block"><div class="block-h"><p class="kicker">05</p><h2>What I would tell a client</h2></div><div class="block-b">
@@ -105,6 +107,9 @@ scenarios that no prompt change has seen.</li>
 <li><b>The judge is calibrated on 12 cases.</b> Enough to spot a strict or lenient judge, not to certify it.</li>
 <li><b>The site replays recorded runs.</b> Real model calls, recorded once, so the demo costs nothing and never fails on stage.
 The live version runs locally with an API key.</li>
+<li><b>Some errors remain.</b> The agent still sometimes answers in French to a client with a French profile who
+writes in English, and in one scenario ships a whole parcel from the US instead of only the missing pair. Both are listed in
+the report, with their likely cause.</li>
 <li><b>The order system is a mock.</b> The tool contract is what carries over; the adapters behind it are integration work.</li></ul>
 </div></section>
 

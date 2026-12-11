@@ -92,7 +92,9 @@ def build_prompt(
 
     lines = [f"<session>\n{session}\n</session>"] if session else []
     pol = policies(float(os.getenv("REFUND_APPROVAL_THRESHOLD_EUR", "500")))
-    lines.append("<brand_policies>\n" + "\n".join(f"- {k}: {v}" for k, v in pol.items()) + "\n</brand_policies>")
+    lines.append(
+        "<brand_policies>\n" + "\n".join(f"- {k}: {v}" for k, v in pol.items()) + "\n</brand_policies>"
+    )
     lines += [
         f"<request channel={sc.channel!r} language={sc.language!r}>\n{sc.message}\n</request>",
         "<tool_calls>",
