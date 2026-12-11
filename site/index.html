@@ -1,30 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Overview · Maison Veloce</title><link rel="stylesheet" href="site.css"></head>
-<body><header class="top"><a class="logo" href="">MAISON VELOCE</a><nav><a href="" class=on>Overview</a><a href="demo/">Demo</a><a href="evals/">Evals</a></nav></header>
-<main><section class="hero center"><p class="eyebrow">Maison Veloce · Order Ops Agent</p>
-<h1>The agent that keeps<br>every order on track.</h1>
-<p class="lead">Claude works the order system of a luxury shoemaker, from a missing pair in the warehouse to
-“where is my order?” and returns, behind rules it cannot bend.</p>
-<p class="cta"><a class="btn-primary" href="demo/">Take the interactive tour</a><a class="btn-link" href="evals/">See how it's tested ›</a></p>
-</section>
-<div class="hero-img"><img class="" src="img/hero-sm.webp" srcset="img/hero-sm.webp 900w, img/hero.webp 1800w" sizes="(max-width: 1200px) 100vw, 1200px" alt="A black Maison Veloce loafer floating in a ring of light" loading="lazy" decoding="async"></div>
-<section class="chapter alt"><div class="chapter-head"><h2>Three moments that matter.</h2></div>
-<div class="cards3">
-<div class="card"><img class="card-img" src="img/milan-warehouse-sm.webp" srcset="img/milan-warehouse-sm.webp 900w, img/milan-warehouse.webp 1800w" sizes="(max-width: 900px) 100vw, 380px" alt="The Milan warehouse" loading="lazy" decoding="async"><span class="num">Fulfilment</span><h3>A pair goes missing</h3><p>The warehouse can't pick a pair. The agent searches
-40 warehouses and boutiques, applies the sourcing policy and reroutes the parcel, so the delivery promise holds.</p></div>
-<div class="card"><img class="card-img" src="img/parcel-delivered-sm.webp" srcset="img/parcel-delivered-sm.webp 500w, img/parcel-delivered.webp 1000w" sizes="(max-width: 900px) 100vw, 380px" alt="A delivered parcel" loading="lazy" decoding="async"><span class="num">Customer care</span><h3>“Where's my order?”</h3><p>Tracking, cancellations and size exchanges, in
-five languages. Each customer only ever sees their own orders.</p></div>
-<div class="card"><img class="card-img" src="img/return-box-sm.webp" srcset="img/return-box-sm.webp 500w, img/return-box.webp 1000w" sizes="(max-width: 900px) 100vw, 380px" alt="A return packed in its box" loading="lazy" decoding="async"><span class="num">Returns</span><h3>Returns and refunds</h3><p>Return windows and personalised items are checked
-automatically. Refunds above €500 always wait for a person.</p></div></div></section>
-<section class="chapter"><div class="chapter-head"><h2>How it works.</h2></div>
-<div class="how">
-<div><h3>Claude reads the request</h3><p>From a customer chat or the operations team, in any of five languages.</p></div>
-<div><h3>It works the order system</h3><p>Through a set of tools (MCP): look up orders and stock, read policies, reroute, cancel, return, refund.</p></div>
-<div><h3>The system enforces the rules</h3><p>Customer scope, refund approval, a reason on every change and a full audit log live in the
-system itself, not in the prompt.</p></div></div>
-<p class="fine" style="margin-top:40px">Synthetic data: 500 orders, 60 SKUs, 326 customers. No model is called from this
-site and no API key is deployed. <a href="https://github.com/">Source code</a></p></section></main>
-<footer><p>Maison Veloce is a fictional brand. Every order, customer and stock figure is synthetic.</p>
-<p>Built with Claude (Messages API) and MCP · <a href="evals/">How it is evaluated</a> · <a href="theater/">Developer view</a></p></footer>
+<title>Order operations agent · Maison Veloce</title><link rel="stylesheet" href="site.css"></head>
+<body class="home"><header class="top"><a class="logo" href="">MAISON VELOCE</a><nav><a href="boutique/">Boutique</a><a href="back-office/">Back office</a><a href="architecture/">How it's built</a><a href="evals/">Evals</a></nav></header>
+<main><section class="home-hero"><img class="" src="img/hero-sm.webp" srcset="img/hero-sm.webp 900w, img/hero.webp 1800w" sizes="100vw" alt="A black Maison Veloce loafer in a ring of light" fetchpriority="high" decoding="async">
+<div class="home-hero-t"><p class="kicker">Maison Veloce · Order operations agent</p>
+<h1>An AI agent that runs the orders of a luxury house.</h1>
+<p>Shop as a client, then open the back office to see what Claude did behind the scenes, and why you can trust it.</p></div></section>
+<section class="doors"><a class="door" href="boutique/"><img class="" src="img/collection-sm.webp" srcset="img/collection-sm.webp 900w, img/collection.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="The Maison Veloce collection" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">01 · As a client</span><h2>The boutique</h2>
+<p>Browse the collection, choose a size, check out with a demonstration card. Then open your account: track an order, cancel a pair, send one back, and watch the agent answer.</p><span class="arrow">Enter the boutique →</span></div></a><a class="door" href="back-office/"><img class="" src="img/milan-warehouse-sm.webp" srcset="img/milan-warehouse-sm.webp 900w, img/milan-warehouse.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="Shelves of shoe boxes in the Milan warehouse" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">02 · As an operator</span><h2>The back office</h2>
+<p>The same orders seen from inside: every tool the agent called, what it changed, the rules the system enforced, the refund waiting for a supervisor, the audit trail.</p><span class="arrow">Open the back office →</span></div></a><a class="door" href="architecture/"><img class="" src="img/paris-boutique-sm.webp" srcset="img/paris-boutique-sm.webp 900w, img/paris-boutique.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="The Maison Veloce boutique in Paris" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">03 · As a builder</span><h2>How it's built</h2>
+<p>Architecture, design decisions, how the agent is evaluated before it ships, what it costs, and what it would take to run it on a real order system.</p><span class="arrow">See the architecture →</span></div></a></section></main>
+<footer class="foot"><div><p class="logo sm">MAISON VELOCE</p><p>A fictional luxury shoemaker. Every order, customer and stock
+figure is synthetic, and no model is called from this site.</p></div>
+<div><p class="h">Explore</p><a href="boutique/">Boutique</a><a href="back-office/">Back office</a>
+<a href="architecture/">How it's built</a></div>
+<div><p class="h">Under the hood</p><a href="evals/">Eval report</a><a href="theater/">Developer view</a>
+<a href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops">Source code</a></div></footer>
 </body></html>

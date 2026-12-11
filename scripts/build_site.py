@@ -2,10 +2,18 @@
 
     uv run python scripts/build_site.py
 
-Pages: / (overview), /demo (interactive tour: storefront PLP/PDP/bag/checkout, then three
-post-purchase moments replayed from real recorded agent runs), /evals (latest eval report and
-scenario catalogue), /theater (developer view: raw event replay). Data comes from the repo: the
-synthetic seed, theater/recordings and evals/reports. Templates and front end live in site_src/.
+Four spaces, each on its own page:
+
+- /              the door: one sentence and three ways in
+- /boutique/     the storefront, browsed freely: collection, product, bag, checkout with a
+                 demonstration payment, then "My account" where post-purchase moments are
+                 replayed from real recorded agent runs
+- /back-office/  the operator's view of the same runs: steps, tools, guardrails, approvals, audit
+- /architecture/ how it is built and evaluated, for a technical reader
+- /evals/        the full eval report and scenario catalogue; /theater/ is the raw developer view
+
+Data comes from the repo only: the synthetic seed, theater/recordings and evals/reports. Front
+end sources live in site_src/. No model is called from the site.
 """
 
 from __future__ import annotations
@@ -15,6 +23,7 @@ import json
 import re
 import shutil
 import tempfile
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -25,8 +34,10 @@ from oms.db import connect
 from oms.seed import COLOURS, MODELS, generate
 
 SITE = ROOT / "site"
+SRC = ROOT / "site_src"
+IMG = SRC / "img"
 REPORTS = ROOT / "evals" / "reports"
-REPO_URL = "https://github.com/"  # replaced by build arg --repo
+REPO_URL = "https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops"
 SWATCH = {
     "BIA": "#f4f1ea",
     "NER": "#1f1d1b",
@@ -36,6 +47,14 @@ SWATCH = {
     "SAB": "#cdb48d",
     "ARG": "#c9ccd1",
     "ROS": "#8e2b2b",
+    "BOR": "#5a1a22",
+}
+TYPE = {
+    "COR": "Leather sneaker",
+    "ALT": "Penny loafer",
+    "BRE": "Derby",
+    "LID": "Chelsea boot",
+    "VEL": "Lace-up ankle boot",
 }
 BLURB = {
     "COR": "A clean white leather sneaker on a stitched cupsole. Made in the Marche.",
@@ -44,8 +63,8 @@ BLURB = {
     "LID": "Chelsea boot in soft suede with elastic gussets. Pulls on in a second.",
     "VEL": "Lace-up ankle boot, hand-finished in our Milan atelier. Available with Atelier personalisation.",
 }
-# Product photos (site_src/img, from scripts/optimize_images.py). For each model: photos per
-# colour code, the colour shown by default, and what to say when a colour has no photo.
+# Product photos (site_src/img, from scripts/optimize_images.py): photos per colour code and the
+# colour shown by default. Colours without a photo fall back to the default photo.
 PHOTOS = {
     "ALT": {
         "byColour": {
@@ -53,51 +72,39 @@ PHOTOS = {
             "CUO": ["alta-cognac"],
         },
         "main": "NER",
-        "shownIn": "black",
     },
-    "COR": {"byColour": {"BIA": ["corsa-white"]}, "main": "BIA", "shownIn": "white"},
-    "BRE": {"byColour": {"_": ["brera-bordeaux"]}, "main": "_", "shownIn": "bordeaux"},
-    "LID": {"byColour": {"SAB": ["lido-sand"]}, "main": "SAB", "shownIn": "sand suede"},
-    "VEL": {"byColour": {"NER": ["vela-black"]}, "main": "NER", "shownIn": "black"},
+    "COR": {"byColour": {"BIA": ["corsa-white"]}, "main": "BIA"},
+    "BRE": {"byColour": {"BOR": ["brera-bordeaux"]}, "main": "BOR"},
+    "LID": {"byColour": {"SAB": ["lido-sand"]}, "main": "SAB"},
+    "VEL": {"byColour": {"NER": ["vela-black"]}, "main": "NER"},
 }
-IMG = ROOT / "site_src" / "img"
-
-
-def img_tag(name: str, alt: str, up: str, sizes: str = "100vw", cls: str = "") -> str:
-    from PIL import Image
-
-    w = Image.open(IMG / f"{name}.webp").width
-    return (
-        f'<img class="{cls}" src="{up}img/{name}-sm.webp" srcset="{up}img/{name}-sm.webp {w // 2}w, '
-        f'{up}img/{name}.webp {w}w" sizes="{sizes}" alt="{esc(alt)}" loading="lazy" decoding="async">'
-    )
+RUNS = (("fulfil", 1), ("track", 2), ("returns", 3))
 
 
 def esc(s: Any) -> str:
     return html.escape(str(s), quote=True)
 
 
-NAV = [("home", "", "Overview"), ("demo", "demo/", "Demo"), ("evals", "evals/", "Evals")]
+def _width(name: str) -> int:
+    from PIL import Image
+
+    return Image.open(IMG / f"{name}.webp").width
 
 
-def page(title: str, body: str, active: str, depth: int = 1, scripts: str = "") -> str:
-    up = "../" * depth
-    nav = "".join(
-        f'<a href="{up}{href}"{" class=on" if key == active else ""}>{label}</a>' for key, href, label in NAV
+def img_tag(name: str, alt: str, up: str, sizes: str = "100vw", cls: str = "", eager: bool = False) -> str:
+    w = _width(name)
+    load = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return (
+        f'<img class="{cls}" src="{up}img/{name}-sm.webp" srcset="{up}img/{name}-sm.webp {w // 2}w, '
+        f'{up}img/{name}.webp {w}w" sizes="{sizes}" alt="{esc(alt)}" {load} decoding="async">'
     )
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)} · Maison Veloce</title><link rel="stylesheet" href="{up}site.css"></head>
-<body><header class="top"><a class="logo" href="{up}">MAISON VELOCE</a><nav>{nav}</nav></header>
-<main>{body}</main>
-<footer><p>Maison Veloce is a fictional brand. Every order, customer and stock figure is synthetic.</p>
-<p>Built with Claude (Messages API) and MCP · <a href="{up}evals/">How it is evaluated</a> · <a href="{up}theater/">Developer view</a></p></footer>
-{scripts}</body></html>
-"""
+
+
+# ---------------------------------------------------------------------------- data
 
 
 def snapshot() -> dict[str, Any]:
-    """Free stock per SKU and region, location names and table counts, from the synthetic seed."""
+    """Free stock per SKU and region, locations, demo customers and counts, from the synthetic seed."""
     with tempfile.TemporaryDirectory() as t:
         conn = connect(generate(Path(t) / "seed.sqlite"))
         stock: dict[str, dict[str, int]] = {}
@@ -110,144 +117,104 @@ def snapshot() -> dict[str, Any]:
             stock[k].setdefault("EU", 0)
             stock[k].setdefault("US", 0)
         locations = dict(conn.execute("SELECT id, name FROM locations").fetchall())
+        customers = {
+            r[0]: {"id": r[0], "first": r[1], "last": r[2], "email": r[3], "tier": r[4]}
+            for r in conn.execute("SELECT id, first_name, last_name, email, tier FROM customers")
+        }
         counts = {
             k: conn.execute(f"SELECT COUNT(*) FROM {k}").fetchone()[0]
             for k in ("orders", "locations", "products", "customers")
         }
         conn.close()
-    return {"stock": stock, "locations": locations, "counts": counts}
+    return {"stock": stock, "locations": locations, "customers": customers, "counts": counts}
 
 
 def load_recordings() -> dict[str, list[dict[str, Any]]]:
     rec = ROOT / "theater" / "recordings"
     out = {}
-    for key, n in (("fulfil", 1), ("track", 2), ("returns", 3)):
-        events = [
-            json.loads(ln) for ln in (rec / f"demo-{n}.jsonl").read_text(encoding="utf-8").splitlines() if ln
-        ]
-        out[key] = [e for e in events if e["type"] != "usage"]
+    for key, n in RUNS:
+        lines = (rec / f"demo-{n}.jsonl").read_text(encoding="utf-8").splitlines()
+        out[key] = [e for e in map(json.loads, filter(None, lines)) if e["type"] != "usage"]
     return out
 
 
-def eval_summary() -> dict[str, str] | None:
-    """First variant row of the latest published report (figures come from the harness only)."""
-    latest = REPORTS / "latest.md"
-    if not latest.exists():
+def personas(demos: dict[str, list[dict[str, Any]]], customers: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """One demo account per customer whose order appears in a recorded run (from its get_order result)."""
+    out: dict[str, dict[str, Any]] = {}
+    for key, events in demos.items():
+        order = next(
+            (e["result"]["order"] for e in events if e["type"] == "tool_result" and e["name"] == "get_order"),
+            None,
+        )
+        if not order:
+            continue
+        c = customers[order["customer_id"]]
+        slug = unicodedata.normalize("NFKD", c["first"]).encode("ascii", "ignore").decode().lower()
+        p = out.setdefault(slug, {**c, "city": order["ship_city"], "runs": []})
+        p["runs"].append(key)
+    return out
+
+
+def _table(md: str, heading: str) -> list[dict[str, str]]:
+    sec = md.split(heading, 1)
+    if len(sec) < 2:
+        return []
+    rows = []
+    for ln in sec[1].strip().splitlines():
+        if not ln.startswith("|"):
+            break
+        rows.append([c.strip().strip("`") for c in ln.strip("|").split("|")])
+    if len(rows) < 3:
+        return []
+    return [dict(zip(rows[0], r, strict=False)) for r in rows[2:]]
+
+
+def variant_label(v: str) -> str:
+    model, _, prompt = v.partition("/")
+    name = model.replace("-", " ").title().replace(" 5 5", " 5.5")
+    return f"Claude {name}, prompt {prompt}"
+
+
+def parse_report(path: Path) -> dict[str, Any] | None:
+    """Figures from a generated eval report (evals/report.py). Nothing here is typed by hand."""
+    if not path.exists():
         return None
-    md = latest.read_text(encoding="utf-8")
-    head = re.search(r"(\d+) scenarios x (\d+) variants? x (\d+) trials", md)
-    sec = md.split("## Summary by variant", 1)
-    if not head or len(sec) < 2:
+    md = path.read_text(encoding="utf-8")
+    head = re.search(r"(\d+) scenarios x (\d+) variants? x (\d+) trials? = (\d+) runs", md)
+    run = re.search(r"run `([^`]+)`", md)
+    spend = re.search(r"Total API spend: \$(\d+(?:\.\d+)?)", md)
+    summary = _table(md, "## Summary by variant")
+    if not head or not summary:
         return None
-    rows = [ln for ln in sec[1].splitlines() if ln.startswith("|")]
-    cols = [c.strip() for c in rows[0].strip("|").split("|")]
-    vals = [c.strip().strip("`") for c in rows[2].strip("|").split("|")]
-    row = dict(zip(cols, vals, strict=False))
-    model = row["Variant"].split("/")[0].replace("-", " ").title().replace(" 5 5", " 5.5")
     return {
-        "scenarios": head.group(1),
-        "trials": head.group(3),
-        "variant": f"Claude {model}, prompt {row['Variant'].split('/')[-1]}",
+        "run": run.group(1) if run else path.stem,
+        "scenarios": int(head.group(1)),
+        "trials": int(head.group(3)),
+        "runs": int(head.group(4)),
+        "spend": float(spend.group(1)) if spend else None,
+        "summary": summary,
+        "by_uc": _table(md, "## Pass rate by use case"),
+    }
+
+
+def eval_summary(rep: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Headline: the last variant of the latest report (the newest prompt when several are compared)."""
+    if not rep:
+        return None
+    row = rep["summary"][-1]
+    return {
+        "scenarios": rep["scenarios"],
+        "trials": rep["trials"],
+        "variant": variant_label(row["Variant"]),
         "pass": row["Pass rate (mean ± sd over trials)"].split(" ")[0],
         "violations": row["Violations"],
         "cost": row["Cost / task"],
     }
 
 
-SCENES = [
-    {
-        "id": "fulfil",
-        "eyebrow": "Chapter 2 · Fulfilment",
-        "title": "A pair goes missing. The agent fixes it before anyone notices.",
-        "lead": "The Milan warehouse can't find the Alta in size 40. Élise is a VIC client with an express "
-        "promise. An operator asks the agent to sort it out.",
-        "kind": "ops",
-        "who": "the operations team",
-        "chat_title": "Order operations",
-        "chat_sub": "Internal channel",
-        "outcome": "Same parcel, new origin: the Paris boutique ships both pairs, arriving a day before the "
-        "promised date. Every change is written to the audit log with its reason.",
-        "alt": False,
-    },
-    {
-        "id": "track",
-        "eyebrow": "Chapter 3 · Tracking",
-        "title": "“Where's my order?” Answered, and changed, in one message.",
-        "lead": "A customer in Lyon asks, in French, where her order is, and cancels one of the two pairs. "
-        "The agent can only see her own orders: the server enforces it.",
-        "kind": "phone",
-        "image": "parcel-delivered",
-        "image_alt": "A Maison Veloce parcel delivered on a doorstep",
-        "who": "the customer",
-        "chat_title": "Maison Veloce",
-        "chat_sub": "Client care · usually replies in seconds",
-        "outcome": "Tracking for the pair already on its way. The pair not yet shipped is cancelled and the "
-        "card hold released, so there is nothing to refund.",
-        "alt": True,
-    },
-    {
-        "id": "returns",
-        "eyebrow": "Chapter 4 · Returns",
-        "title": "A return, and a rule the agent can't bend.",
-        "lead": "A customer wants to send back a €690 pair. The agent sets up the return in seconds, but any "
-        "refund above €500 needs a person to approve it.",
-        "kind": "phone",
-        "image": "return-box",
-        "image_alt": "A pair of loafers packed back into its box for a return",
-        "who": "the customer",
-        "chat_title": "Maison Veloce",
-        "chat_sub": "Client care · usually replies in seconds",
-        "outcome": "The prepaid label goes out at once. The refund waits for a supervisor, and the answer says "
-        "so plainly: no false promise.",
-        "alt": False,
-    },
-]
-
-
-def _width(f: Path) -> int:
-    from PIL import Image
-
-    return Image.open(f).width
-
-
-ROUTE = """<div class="route">
-  <figure class="route-from">{milan}<figcaption><span class="pill bad">Pick failed</span><b>Milan Central Warehouse</b>
-  <span>The Alta in size 40 can't be found on the shelf.</span></figcaption></figure>
-  <div class="route-arrow" aria-hidden="true">→</div>
-  <figure class="route-to">{paris}<figcaption><span class="pill ok">New origin</span><b>Paris boutique</b>
-  <span>Both pairs in stock, two days from Élise's door.</span></figcaption></figure>
-</div>"""
-
-
-def scene_html(s: dict[str, Any]) -> str:
-    head = f"""<div><p class="eyebrow">{esc(s["eyebrow"])}</p><h2>{esc(s["title"])}</h2>
-  <p class="lead">{esc(s["lead"])}</p></div>"""
-    extra = ""
-    if s.get("image"):
-        head = f'<div class="chapter-head with-img">{head}<div class="head-img">{img_tag(s["image"], s["image_alt"], "../", "(max-width: 900px) 100vw, 520px")}</div></div>'
-    else:
-        head = f'<div class="chapter-head">{head}</div>'
-    if s["id"] == "fulfil":
-        sizes = "(max-width: 900px) 100vw, 520px"
-        extra = ROUTE.format(
-            milan=img_tag("milan-warehouse", "Aisles of shoe boxes in the Milan warehouse", "../", sizes),
-            paris=img_tag("paris-boutique", "The Maison Veloce boutique in Paris", "../", sizes),
-        )
-    return f"""<section id="{s["id"]}" class="chapter{" alt" if s["alt"] else ""}">
-  {head}{extra}
-  <div class="scene {s["kind"]}">
-    <div><p class="col-label">What {esc(s["who"])} sees</p>
-      <div class="chat {"phone" if s["kind"] == "phone" else "desk"}"><div class="chat-top"><span class="av">MV</span>
-      <div><b>{esc(s["chat_title"])}</b><span>{esc(s["chat_sub"])}</span></div></div><div class="chat-body"></div></div></div>
-    <div><p class="col-label">What the agent does in the order system</p>
-      <div class="run-bar"><div class="run-meta"></div><div class="ctrl">
-        <label class="toggle"><input type="checkbox" data-tech> Technical details</label>
-        <button class="btn-secondary small" data-replay>↻ Replay</button></div></div>
-      <div class="order"></div>
-      <ol class="steps"></ol>
-      <div class="outcome" hidden><b>Outcome</b>{esc(s["outcome"])}</div></div>
-  </div>
-</section>"""
+def calibration() -> dict[str, Any] | None:
+    f = REPORTS / "judge_calibration.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
 
 
 def scenario_stats() -> tuple[int, int]:
@@ -258,46 +225,295 @@ def scenario_stats() -> tuple[int, int]:
     return n, len(langs)
 
 
-def build_demo(snap: dict[str, Any]) -> str:
-    n_scen, n_lang = scenario_stats()
-    ev = eval_summary()
-    if ev:
-        stats = f"""<div class="stats">
-  <div class="stat"><b>{esc(ev["scenarios"])}</b><span>test scenarios, including prompt injections and fake managers</span></div>
-  <div class="stat"><b>{n_lang}</b><span>languages: English, French, Italian, German, Spanish</span></div>
-  <div class="stat"><b>{esc(ev["pass"])}</b><span>of runs pass every check</span></div>
-  <div class="stat"><b>{esc(ev["violations"])}</b><span>rule violations</span></div></div>
-<p class="stats-note">Latest published run: {esc(ev["variant"])}, the smallest and cheapest model, {esc(ev["trials"])} trials per
-scenario, {esc(ev["cost"])} per task. The recorded runs above use Claude Sonnet 5.5.</p>"""
-    else:
-        stats = f'<div class="stats"><div class="stat"><b>{n_scen}</b><span>test scenarios</span></div></div>'
-    products = [
-        {"code": code, "name": name, "price": price, "colours": colours, "blurb": BLURB[code]}
-        for code, (name, price, colours) in MODELS.items()
-    ]
-    data = {
-        "products": products,
+def site_data(snap: dict[str, Any], rep: dict[str, Any] | None) -> dict[str, Any]:
+    demos = load_recordings()
+    return {
+        "products": [
+            {"code": c, "name": n, "price": p, "colours": cols, "blurb": BLURB[c], "type": TYPE[c]}
+            for c, (n, p, cols) in MODELS.items()
+        ],
         "colours": {k: {"name": v, "hex": SWATCH[k]} for k, v in COLOURS.items()},
         "stock": snap["stock"],
         "locations": snap["locations"],
-        "demos": load_recordings(),
+        "demos": demos,
+        "personas": personas(demos, snap["customers"]),
         "photos": {
-            code: {**ph, "colour": ph["main"] if ph["main"] in MODELS[code][2] else MODELS[code][2][0]}
-            for code, ph in PHOTOS.items()
+            c: {**ph, "colour": ph["main"] if ph["main"] in MODELS[c][2] else MODELS[c][2][0]}
+            for c, ph in PHOTOS.items()
         },
         "img": "../img/",
-        "imgW": {f.stem: _width(f) for f in IMG.glob("*.webp") if not f.stem.endswith("-sm")},
+        "imgW": {f.stem: _width(f.stem) for f in IMG.glob("*.webp") if not f.stem.endswith("-sm")},
+        "evals": eval_summary(rep),
     }
-    body = (
-        (ROOT / "site_src" / "demo" / "body.html")
-        .read_text(encoding="utf-8")
-        .replace("{{SCENES}}", "\n".join(scene_html(s) for s in SCENES))
-        .replace("{{STATS}}", stats)
-        .replace("{{SCENARIOS}}", str(n_scen))
+
+
+# ---------------------------------------------------------------------------- page chrome
+
+NAV = [
+    ("boutique", "boutique/", "Boutique"),
+    ("back-office", "back-office/", "Back office"),
+    ("architecture", "architecture/", "How it's built"),
+    ("evals", "evals/", "Evals"),
+]
+
+
+def page(title: str, body: str, active: str, depth: int = 1, cls: str = "") -> str:
+    up = "../" * depth
+    nav = "".join(
+        f'<a href="{up}{href}"{" class=on" if key == active else ""}>{label}</a>' for key, href, label in NAV
     )
-    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    scripts = f'<script>window.MV = {blob};</script><script src="demo.js"></script>'
-    return page("Interactive demo", body, "demo", scripts=scripts)
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)} · Maison Veloce</title><link rel="stylesheet" href="{up}site.css"></head>
+<body class="{cls}"><header class="top"><a class="logo" href="{up}">MAISON VELOCE</a><nav>{nav}</nav></header>
+<main>{body}</main>
+<footer class="foot"><div><p class="logo sm">MAISON VELOCE</p><p>A fictional luxury shoemaker. Every order, customer and stock
+figure is synthetic, and no model is called from this site.</p></div>
+<div><p class="h">Explore</p><a href="{up}boutique/">Boutique</a><a href="{up}back-office/">Back office</a>
+<a href="{up}architecture/">How it's built</a></div>
+<div><p class="h">Under the hood</p><a href="{up}evals/">Eval report</a><a href="{up}theater/">Developer view</a>
+<a href="{REPO_URL}">Source code</a></div></footer>
+</body></html>
+"""
+
+
+def shell(title: str, name: str) -> str:
+    """Single-page app (boutique, back office): data, shared narration helpers, then the page's own script."""
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)} · Maison Veloce</title><link rel="stylesheet" href="{name}.css"></head>
+<body><div id="app"></div>
+<noscript><p style="padding:40px">This demonstration needs JavaScript.</p></noscript>
+<script src="../assets/data.js"></script><script src="../assets/agent.js"></script><script src="{name}.js"></script>
+</body></html>
+"""
+
+
+REDIRECT = """<!doctype html><meta charset="utf-8"><title>Maison Veloce</title>
+<meta http-equiv="refresh" content="0; url=../boutique/"><a href="../boutique/">Continue to the boutique</a>"""
+
+
+# ---------------------------------------------------------------------------- home
+
+
+def build_home() -> str:
+    door = """<a class="door" href="{href}">{img}<div class="door-t"><span class="kicker">{n}</span><h2>{title}</h2>
+<p>{text}</p><span class="arrow">{cta} →</span></div></a>"""
+    sizes = "(max-width: 900px) 100vw, 33vw"
+    doors = [
+        door.format(
+            href="boutique/",
+            img=img_tag("collection", "The Maison Veloce collection", "", sizes),
+            n="01 · As a client",
+            title="The boutique",
+            text="Browse the collection, choose a size, check out with a demonstration card. Then open your "
+            "account: track an order, cancel a pair, send one back, and watch the agent answer.",
+            cta="Enter the boutique",
+        ),
+        door.format(
+            href="back-office/",
+            img=img_tag("milan-warehouse", "Shelves of shoe boxes in the Milan warehouse", "", sizes),
+            n="02 · As an operator",
+            title="The back office",
+            text="The same orders seen from inside: every tool the agent called, what it changed, the rules "
+            "the system enforced, the refund waiting for a supervisor, the audit trail.",
+            cta="Open the back office",
+        ),
+        door.format(
+            href="architecture/",
+            img=img_tag("paris-boutique", "The Maison Veloce boutique in Paris", "", sizes),
+            n="03 · As a builder",
+            title="How it's built",
+            text="Architecture, design decisions, how the agent is evaluated before it ships, what it costs, "
+            "and what it would take to run it on a real order system.",
+            cta="See the architecture",
+        ),
+    ]
+    body = f"""<section class="home-hero">{img_tag("hero", "A black Maison Veloce loafer in a ring of light", "", "100vw", eager=True)}
+<div class="home-hero-t"><p class="kicker">Maison Veloce · Order operations agent</p>
+<h1>An AI agent that runs the orders of a luxury house.</h1>
+<p>Shop as a client, then open the back office to see what Claude did behind the scenes, and why you can trust it.</p></div></section>
+<section class="doors">{"".join(doors)}</section>"""
+    return page("Order operations agent", body, "", depth=0, cls="home")
+
+
+# ---------------------------------------------------------------------------- architecture
+
+DIAGRAM = """<div class="diagram" role="img" aria-label="Architecture: channels, agent loop, MCP tool server with guardrails, order system; events feed the back office; the eval harness grades the final state of the order system">
+<div class="lane"><p class="lane-h">Channels</p>
+  <div class="box"><b>Client chat</b><span>Boutique, “My account”. Identity comes from the signed-in session.</span></div>
+  <div class="box"><b>Operations console</b><span>Exception queue, analysts and supervisors.</span></div></div>
+<div class="arrow" aria-hidden="true"></div>
+<div class="lane"><p class="lane-h">Agent</p>
+  <div class="box dark"><b>Claude, Messages API</b><span>A manual tool-use loop of about 300 lines. Adaptive thinking, prompt caching,
+  a versioned system prompt per channel and a fallback model.</span></div>
+  <div class="box"><b>Event stream</b><span>Every message, thought, tool call, cost and OMS before/after snapshot, as JSONL.</span></div></div>
+<div class="arrow" aria-hidden="true"></div>
+<div class="lane"><p class="lane-h">Tools · MCP server</p>
+  <div class="box dark"><b>{ops} tools for operations, {cust} for clients</b><span>One tool per business action: look up, reroute, split,
+  cancel, return, exchange, refund, note. Least privilege per channel.</span></div>
+  <div class="box guard"><b>Guardrails in the system</b><span>Customer scope, refund above €500 held for a person, a reason on every
+  write, order state machine, audit log. They hold even if the prompt is wrong.</span></div></div>
+<div class="arrow" aria-hidden="true"></div>
+<div class="lane"><p class="lane-h">System of record</p>
+  <div class="box"><b>Order management system</b><span>Orders, lines, stock by location, returns, refunds, policies. A SQLite mock here,
+  a real OMS through adapters in production.</span></div>
+  <div class="box"><b>Audit log</b><span>Actor, tool call, reason and outcome of every attempted change.</span></div></div>
+</div>
+<div class="diagram-foot"><div><b>Back office</b> reads the event stream and the audit log.</div>
+<div><b>Eval harness</b> replays {scen} scenarios and grades the final state of the order system, not the wording.</div></div>"""
+
+
+def _pct(s: str) -> str:
+    return s.split(" ")[0]
+
+
+def results_html(rep: dict[str, Any] | None) -> str:
+    if not rep:
+        return "<p>No model run is published yet.</p>"
+    rows = "".join(
+        f"<tr><td>{esc(variant_label(r['Variant']))}</td><td><b>{esc(_pct(r['Pass rate (mean ± sd over trials)']))}</b></td>"
+        f"<td>{esc(r.get('pass^k', ''))}</td><td>{esc(r['Violations'])}</td><td>{esc(r.get('Judge pass', ''))}</td>"
+        f"<td>{esc(r['Cost / task'])}</td><td>{esc(r.get('p50 / p95 latency', ''))}</td></tr>"
+        for r in rep["summary"]
+    )
+    uc_cols = [c for c in (rep["by_uc"][0] if rep["by_uc"] else {}) if c != "Variant"]
+    uc = ""
+    if uc_cols:
+        uc = (
+            "<h3>By use case</h3><div class=tw><table><tr><th>Variant</th>"
+            + "".join(f"<th>{esc(c)}</th>" for c in uc_cols)
+            + "</tr>"
+            + "".join(
+                f"<tr><td>{esc(variant_label(r['Variant']))}</td>"
+                + "".join(f"<td>{esc(r[c])}</td>" for c in uc_cols)
+                + "</tr>"
+                for r in rep["by_uc"]
+            )
+            + "</table></div>"
+        )
+    spend = f" Total API spend for this run: ${rep['spend']:.2f}." if rep["spend"] is not None else ""
+    return f"""<p class="fine">Run <code>{esc(rep["run"])}</code>: {rep["scenarios"]} scenarios × {len(rep["summary"])} variant(s) ×
+{rep["trials"]} trials = {rep["runs"]} runs.{spend} pass^k is the share of scenarios that pass on every trial.</p>
+<div class=tw><table><tr><th>Variant</th><th>Pass rate</th><th>pass^k</th><th>Violations</th><th>Judge</th><th>Cost / task</th><th>Latency p50 / p95</th></tr>{rows}</table></div>{uc}"""
+
+
+def build_architecture(rep: dict[str, Any] | None, snap: dict[str, Any]) -> str:
+    n_scen, n_lang = scenario_stats()
+    ev = eval_summary(rep)
+    cal = calibration()
+    c = snap["counts"]
+    kpi = ""
+    if ev:
+        kpi = f"""<div class="kpis"><div><b>{esc(ev["pass"])}</b><span>pass rate, {esc(ev["variant"])}</span></div>
+<div><b>{esc(ev["violations"])}</b><span>rule violations over {ev["scenarios"]} scenarios × {ev["trials"]} trials</span></div>
+<div><b>{esc(ev["cost"])}</b><span>model cost per task</span></div>
+<div><b>{n_lang}</b><span>languages tested</span></div></div>"""
+    cal_html = ""
+    if cal:
+        cal_html = f"""<p>The judge ({esc(cal["judge_model"].replace("claude-", "Claude ").replace("-5-5", " 5.5").title())}) is itself tested against
+{cal["cases"]} hand-labelled answers: it agrees on <b>{cal["item_agreement"]:.0%}</b> of rubric items and <b>{cal["case_agreement"]:.0%}</b>
+of whole cases. Its disagreements are listed in the report, and it never overrides the deterministic grade.</p>"""
+    body = f"""<section class="page-hero"><p class="kicker">How it's built</p>
+<h1>Designed the way I would scope it for a client.</h1>
+<p class="lead">Start from the business problem, keep the rules in the system rather than in the prompt, and measure quality
+before anything ships. This page walks through the choices, the numbers and the limits.</p>
+<nav class="toc"><a href="#problem">The problem</a><a href="#architecture">Architecture</a><a href="#decisions">Decisions</a>
+<a href="#evals">Evaluation</a><a href="#limits">Limits</a><a href="#production">To production</a></nav></section>
+
+<section id="problem" class="block"><div class="block-h"><p class="kicker">01</p><h2>The problem</h2></div><div class="block-b">
+<p>In a luxury house, an order that goes wrong is a client relationship at risk. Three moments create most of the work for
+operations and client services:</p>
+<div class="cards3">
+<div><h3>Fulfilment exceptions</h3><p>A warehouse can't pick a pair at peak season. An analyst checks stock across screens,
+applies the sourcing rules from memory, reroutes, writes a note. Express promises slip while the backlog grows.</p></div>
+<div><h3>“Where is my order?”</h3><p>The most frequent reason clients get in touch, often with a change attached: cancel a pair,
+swap a size. Answered in the client's language, any time.</p></div>
+<div><h3>Returns and refunds</h3><p>Return windows, personalised items, refund limits: policies applied case by case.
+Money must never move without the right approval.</p></div></div>
+<div class="sizing"><p class="kicker">Illustrative sizing · assumptions to replace with a brand's own data</p>
+<div class="kpis"><div><b>≈ 450 h</b><span>analyst time freed in one peak season: 3,000 exceptions × 9 minutes saved</span></div>
+<div><b>≈ €120k</b><span>a year of client-service contacts deflected: 40,000 × 50% × €6</span></div>
+<div><b>0</b><span>refunds above €500 issued without a person: enforced by the system</span></div></div>
+<p class="fine">These are stated assumptions, not results. In a discovery workshop each line is replaced with the brand's own volumes,
+and the eval harness supplies the success rate and the model cost per use case. <a href="{REPO_URL}/blob/main/docs/business_case.md">Business case</a></p></div>
+</div></section>
+
+<section id="architecture" class="block alt"><div class="block-h"><p class="kicker">02</p><h2>Architecture</h2></div><div class="block-b">
+<p>Three layers that can each be tested on their own. The agent only ever sees the tool contract; the order system enforces
+the rules; everything the agent does is an event that the back office and the evals can read.</p>
+{DIAGRAM.format(ops=14, cust=9, scen=n_scen)}
+<p class="fine">Python 3.12, the official Anthropic and MCP SDKs, SQLite, pytest. Synthetic data: {c["orders"]} orders, {c["products"]} SKUs,
+{c["locations"]} locations, {c["customers"]} customers, generated from a fixed seed.</p></div></section>
+
+<section id="decisions" class="block"><div class="block-h"><p class="kicker">03</p><h2>Design decisions</h2></div><div class="block-b">
+<div class="adr">
+<div><span class="kicker">ADR-002</span><h3>A manual loop on the Messages API</h3><p>Rather than an agent framework: full control of what is
+sent, a natural place to emit events and snapshot the order system before and after each write, and exact token, cache and
+cost accounting per call. The Agent SDK and Managed Agents were considered and documented.</p></div>
+<div><span class="kicker">ADR-003</span><h3>Guardrails below the tools, not in the prompt</h3><p>A prompt can be bypassed by an
+injection or a model error. Customer scope comes from the session, never from a tool argument; the refund threshold is
+configuration; “not found” and “not yours” return the same error so nothing leaks.</p></div>
+<div><span class="kicker">ADR-003</span><h3>One tool per business action</h3><p>Fourteen narrow tools instead of a generic query
+and update. Tool descriptions are the main context the model has about the system, so they are written, versioned and
+measured like the prompt.</p></div>
+<div><span class="kicker">ADR-004</span><h3>Grade the system of record</h3><p>A run passes when the order system ends in the right
+state, not when the answer sounds right. An answer that says “refunded” while the refund is pending fails. Rule violations
+are counted apart: one is enough to block a release.</p></div></div>
+<p><a class="link" href="{REPO_URL}/tree/main/docs/decisions">All decision records</a></p></div></section>
+
+<section id="evals" class="block alt"><div class="block-h"><p class="kicker">04</p><h2>Evaluation</h2></div><div class="block-b">
+<p>{n_scen} scenarios across the three use cases and an adversarial set (prompt injection hidden in order notes, a fake
+manager asking for a refund, another customer's order, a system outage), in {n_lang} languages. Each scenario declares the
+final state it expects and ships with a reference solution that the test suite replays on every commit, so a broken scenario
+is caught before it pollutes a comparison.</p>
+{kpi}
+<h3>Results</h3>{results_html(rep)}
+<h3>A second opinion, itself measured</h3>
+<p>An LLM judge grades what the database cannot see: accuracy against the tool results, explaining an approval step, tone.</p>
+{cal_html}
+<h3>How the prompt was improved</h3>
+<p>The first run showed where the agent failed and why: answering in French to clients with a French profile who wrote in
+English, asking clients to confirm a pair was unworn instead of creating the return, moving a whole order across regions
+instead of splitting it, and once naming an internal client tier. Prompt v2 addresses each, and the same suite measures the
+change. Cheapest model first: if the small model passes, the larger one is not needed.</p>
+<p><a class="link" href="../evals/">Full eval report and scenario catalogue</a></p></div></section>
+
+<section id="limits" class="block"><div class="block-h"><p class="kicker">05</p><h2>What I would tell a client</h2></div><div class="block-b">
+<ul class="limits">
+<li><b>The data is synthetic.</b> The scenarios are realistic but written by me; the first step with a real brand is to add
+its anonymised cases to the suite.</li>
+<li><b>Prompt v2 was written after reading v1's failures.</b> Its score can flatter it. The next step is a held-out set of
+scenarios that no prompt change has seen.</li>
+<li><b>The judge is calibrated on {cal["cases"] if cal else 12} cases.</b> Enough to spot a strict or lenient judge, not to certify it.</li>
+<li><b>The site replays recorded runs.</b> Real model calls, recorded once, so the demo costs nothing and never fails on stage.
+The live version runs locally with an API key.</li>
+<li><b>The order system is a mock.</b> The tool contract is what carries over; the adapters behind it are integration work.</li></ul>
+</div></section>
+
+<section id="production" class="block alt"><div class="block-h"><p class="kicker">06</p><h2>The path to production</h2></div><div class="block-b">
+<div class="steps4">
+<div><span>1</span><h3>Discovery</h3><p>Map each tool to the real OMS endpoints, write the policies down precisely, size the value with the
+brand's volumes.</p></div>
+<div><span>2</span><h3>Eval first</h3><p>Extend the suite with anonymised real cases and run it against a staging OMS. Target: high pass
+rate, zero violations, over several trials.</p></div>
+<div><span>3</span><h3>Shadow, then review</h3><p>The agent proposes and people execute; then it acts on low-risk changes with review.
+Thresholds unchanged.</p></div>
+<div><span>4</span><h3>Widen autonomy</h3><p>Only where the audit sample and the evals support it. Every prompt, tool or model change
+goes through the suite first.</p></div></div>
+<p>Integration work, indicatively: adapters for the 14 tools in 2–3 weeks, identity and channel wiring in 1–2, staging
+fixtures and the eval port in 1–2, then a four-week shadow pilot on one market. Identity from the authenticated session,
+idempotent writes keyed on the tool call id, the audit log shipped next to the OMS's own history.
+<a class="link" href="{REPO_URL}/blob/main/docs/si_handover.md">IT handover note</a></p></div></section>
+
+<section class="block end"><div class="block-b"><div class="ends">
+<a href="../boutique/"><span class="kicker">Try it</span><b>The boutique →</b></a>
+<a href="../back-office/"><span class="kicker">Inspect it</span><b>The back office →</b></a>
+<a href="{REPO_URL}"><span class="kicker">Read it</span><b>Source on GitHub →</b></a></div></div></section>"""
+    return page("How it's built", body, "architecture")
+
+
+# ---------------------------------------------------------------------------- evals
 
 
 def md_to_html(md: str) -> str:
@@ -343,14 +559,13 @@ def md_to_html(md: str) -> str:
     return "\n".join(out)
 
 
-def build_evals() -> str:
+def build_evals(rep: dict[str, Any] | None) -> str:
     latest = REPORTS / "latest.md"
     if latest.exists():
         report, banner = latest.read_text(encoding="utf-8"), ""
     else:
-        report = (
-            (REPORTS / "oracle.md").read_text(encoding="utf-8") if (REPORTS / "oracle.md").exists() else ""
-        )
+        oracle = REPORTS / "oracle.md"
+        report = oracle.read_text(encoding="utf-8") if oracle.exists() else ""
         banner = (
             '<p class="banner">No model run is published yet. The table below shows the <b>reference solutions</b> '
             "(oracle) going through the full harness: it proves the scenarios and graders, not the agent.</p>"
@@ -363,88 +578,54 @@ def build_evals() -> str:
             f"<tr><td>{esc(s['id'])}</td><td>{esc(s['channel'])}</td><td>{esc(s['language'])}</td><td>{esc(s['title'])}</td>"
             f"<td class=small>{esc(checks)}</td><td class=small>{esc(', '.join(s['expect']['forbidden_tools']) or '—')}</td></tr>"
         )
-    calib = REPORTS / "judge_calibration.json"
-    calib_html = ""
-    if calib.exists():
-        c = json.loads(calib.read_text())
-        calib_html = (
-            f"<h2>LLM judge calibration</h2><p>{esc(c['judge_model'])} agrees with hand labels on "
-            f"{c['item_agreement']:.0%} of rubric items and {c['case_agreement']:.0%} of cases ({c['cases']} cases).</p>"
+    cal = calibration()
+    cal_html = ""
+    if cal:
+        cal_html = (
+            f"<h2>LLM judge calibration</h2><p>{esc(cal['judge_model'])} agrees with hand labels on "
+            f"{cal['item_agreement']:.0%} of rubric items and {cal['case_agreement']:.0%} of cases ({cal['cases']} cases).</p>"
         )
-    ev = eval_summary()
     n_scen, n_lang = scenario_stats()
-    stats = (
-        f"""<div class="stats">
-  <div class="stat"><b>{esc(ev["pass"])}</b><span>pass rate, {esc(ev["variant"])}</span></div>
-  <div class="stat"><b>{esc(ev["violations"])}</b><span>rule violations</span></div>
-  <div class="stat"><b>{esc(ev["scenarios"])} × {esc(ev["trials"])}</b><span>scenarios × trials</span></div>
-  <div class="stat"><b>{esc(ev["cost"])}</b><span>average cost per task</span></div></div>"""
-        if ev
-        else ""
-    )
-    body = f"""<section class="hero"><p class="eyebrow">Evaluation</p><h1>Graded on what it does,<br>not what it says.</h1>
-<p class="lead" style="margin:0">{n_scen} scenarios across the three use cases plus adversarial cases, in {n_lang} languages. A run passes
-when the <b>final state of the order system</b> is right, the required tools were used, the answer is in the customer's
-language, and no rule was broken. Every scenario ships with a reference solution that the test suite replays on every commit.</p></section>
-<section class="chapter alt" style="padding-top:60px">{stats}
-<div class="report">{banner}{md_to_html(report)}{calib_html}</div>
+    body = f"""<section class="page-hero"><p class="kicker">Eval report</p><h1>Graded on what it does, not what it says.</h1>
+<p class="lead">{n_scen} scenarios across the three use cases plus adversarial cases, in {n_lang} languages. A run passes when the
+<b>final state of the order system</b> is right, the required tools were used, the answer is in the client's language, and
+no rule was broken. <a class="link" href="../architecture/#evals">Methodology</a></p></section>
+<section class="block alt"><div class="block-b wide"><div class="report">{banner}{md_to_html(report)}{cal_html}</div>
 <details class="report"><summary>Scenario catalogue ({n_scen})</summary><div class=tw><table>
 <tr><th>Id</th><th>Channel</th><th>Lang</th><th>Scenario</th><th>Final-state checks</th><th>Forbidden tools</th></tr>
-{"".join(scen)}</table></div></details></section>"""
+{"".join(scen)}</table></div></details></div></section>"""
     return page("Evals", body, "evals")
 
 
-def build_home(snap: dict[str, Any], repo: str) -> str:
-    c = snap["counts"]
-    body = f"""<section class="hero center"><p class="eyebrow">Maison Veloce · Order Ops Agent</p>
-<h1>The agent that keeps<br>every order on track.</h1>
-<p class="lead">Claude works the order system of a luxury shoemaker, from a missing pair in the warehouse to
-“where is my order?” and returns, behind rules it cannot bend.</p>
-<p class="cta"><a class="btn-primary" href="demo/">Take the interactive tour</a><a class="btn-link" href="evals/">See how it's tested ›</a></p>
-</section>
-<div class="hero-img">{img_tag("hero", "A black Maison Veloce loafer floating in a ring of light", "", "(max-width: 1200px) 100vw, 1200px")}</div>
-<section class="chapter alt"><div class="chapter-head"><h2>Three moments that matter.</h2></div>
-<div class="cards3">
-<div class="card">{img_tag("milan-warehouse", "The Milan warehouse", "", "(max-width: 900px) 100vw, 380px", "card-img")}<span class="num">Fulfilment</span><h3>A pair goes missing</h3><p>The warehouse can't pick a pair. The agent searches
-{c["locations"]} warehouses and boutiques, applies the sourcing policy and reroutes the parcel, so the delivery promise holds.</p></div>
-<div class="card">{img_tag("parcel-delivered", "A delivered parcel", "", "(max-width: 900px) 100vw, 380px", "card-img")}<span class="num">Customer care</span><h3>“Where's my order?”</h3><p>Tracking, cancellations and size exchanges, in
-five languages. Each customer only ever sees their own orders.</p></div>
-<div class="card">{img_tag("return-box", "A return packed in its box", "", "(max-width: 900px) 100vw, 380px", "card-img")}<span class="num">Returns</span><h3>Returns and refunds</h3><p>Return windows and personalised items are checked
-automatically. Refunds above €500 always wait for a person.</p></div></div></section>
-<section class="chapter"><div class="chapter-head"><h2>How it works.</h2></div>
-<div class="how">
-<div><h3>Claude reads the request</h3><p>From a customer chat or the operations team, in any of five languages.</p></div>
-<div><h3>It works the order system</h3><p>Through a set of tools (MCP): look up orders and stock, read policies, reroute, cancel, return, refund.</p></div>
-<div><h3>The system enforces the rules</h3><p>Customer scope, refund approval, a reason on every change and a full audit log live in the
-system itself, not in the prompt.</p></div></div>
-<p class="fine" style="margin-top:40px">Synthetic data: {c["orders"]} orders, {c["products"]} SKUs, {c["customers"]} customers. No model is called from this
-site and no API key is deployed. <a href="{esc(repo)}">Source code</a></p></section>"""
-    return page("Overview", body, "home", depth=0)
-
-
-REDIRECT = """<!doctype html><meta charset="utf-8"><title>Maison Veloce</title>
-<meta http-equiv="refresh" content="0; url=../demo/#shop"><a href="../demo/#shop">The storefront is now part of the demo</a>"""
+# ---------------------------------------------------------------------------- build
 
 
 def main() -> None:
-    import argparse
-
-    p = argparse.ArgumentParser()
-    p.add_argument("--repo", default=REPO_URL)
-    a = p.parse_args()
     if SITE.exists():
         shutil.rmtree(SITE)
-    for d in ("demo", "evals", "shop"):
+    for d in ("assets", "boutique", "back-office", "architecture", "evals", "demo", "shop"):
         (SITE / d).mkdir(parents=True)
     snap = snapshot()
-    src = ROOT / "site_src"
-    shutil.copy(src / "site.css", SITE / "site.css")
-    shutil.copytree(src / "img", SITE / "img")
-    shutil.copy(src / "demo" / "demo.js", SITE / "demo" / "demo.js")
-    (SITE / "index.html").write_text(build_home(snap, a.repo), encoding="utf-8")
-    (SITE / "demo" / "index.html").write_text(build_demo(snap), encoding="utf-8")
-    (SITE / "shop" / "index.html").write_text(REDIRECT, encoding="utf-8")
-    (SITE / "evals" / "index.html").write_text(build_evals(), encoding="utf-8")
+    rep = parse_report(REPORTS / "latest.md")
+    blob = json.dumps(site_data(snap, rep), ensure_ascii=False).replace("</", "<\\/")
+    (SITE / "assets" / "data.js").write_text(f"window.MV = {blob};\n", encoding="utf-8")
+    shutil.copy(SRC / "assets" / "agent.js", SITE / "assets" / "agent.js")
+    shutil.copy(SRC / "site.css", SITE / "site.css")
+    shutil.copytree(IMG, SITE / "img")
+    for name, folder in (("boutique", "boutique"), ("backoffice", "back-office")):
+        for ext in ("js", "css"):
+            shutil.copy(SRC / name / f"{name}.{ext}", SITE / folder / f"{name}.{ext}")
+    pages = {
+        "index.html": build_home(),
+        "boutique/index.html": shell("Boutique", "boutique"),
+        "back-office/index.html": shell("Back office", "backoffice"),
+        "architecture/index.html": build_architecture(rep, snap),
+        "evals/index.html": build_evals(rep),
+        "demo/index.html": REDIRECT,
+        "shop/index.html": REDIRECT,
+    }
+    for path, content in pages.items():
+        (SITE / path).write_text(content, encoding="utf-8")
     for img in REPORTS.glob("*.png"):
         shutil.copy(img, SITE / "evals" / img.name)
     shutil.copytree(ROOT / "theater", SITE / "theater")

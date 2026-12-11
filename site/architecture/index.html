@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it&#x27;s built · Maison Veloce</title><link rel="stylesheet" href="../site.css"></head>
+<body class=""><header class="top"><a class="logo" href="../">MAISON VELOCE</a><nav><a href="../boutique/">Boutique</a><a href="../back-office/">Back office</a><a href="../architecture/" class=on>How it's built</a><a href="../evals/">Evals</a></nav></header>
+<main><section class="page-hero"><p class="kicker">How it's built</p>
+<h1>Designed the way I would scope it for a client.</h1>
+<p class="lead">Start from the business problem, keep the rules in the system rather than in the prompt, and measure quality
+before anything ships. This page walks through the choices, the numbers and the limits.</p>
+<nav class="toc"><a href="#problem">The problem</a><a href="#architecture">Architecture</a><a href="#decisions">Decisions</a>
+<a href="#evals">Evaluation</a><a href="#limits">Limits</a><a href="#production">To production</a></nav></section>
+
+<section id="problem" class="block"><div class="block-h"><p class="kicker">01</p><h2>The problem</h2></div><div class="block-b">
+<p>In a luxury house, an order that goes wrong is a client relationship at risk. Three moments create most of the work for
+operations and client services:</p>
+<div class="cards3">
+<div><h3>Fulfilment exceptions</h3><p>A warehouse can't pick a pair at peak season. An analyst checks stock across screens,
+applies the sourcing rules from memory, reroutes, writes a note. Express promises slip while the backlog grows.</p></div>
+<div><h3>“Where is my order?”</h3><p>The most frequent reason clients get in touch, often with a change attached: cancel a pair,
+swap a size. Answered in the client's language, any time.</p></div>
+<div><h3>Returns and refunds</h3><p>Return windows, personalised items, refund limits: policies applied case by case.
+Money must never move without the right approval.</p></div></div>
+<div class="sizing"><p class="kicker">Illustrative sizing · assumptions to replace with a brand's own data</p>
+<div class="kpis"><div><b>≈ 450 h</b><span>analyst time freed in one peak season: 3,000 exceptions × 9 minutes saved</span></div>
+<div><b>≈ €120k</b><span>a year of client-service contacts deflected: 40,000 × 50% × €6</span></div>
+<div><b>0</b><span>refunds above €500 issued without a person: enforced by the system</span></div></div>
+<p class="fine">These are stated assumptions, not results. In a discovery workshop each line is replaced with the brand's own volumes,
+and the eval harness supplies the success rate and the model cost per use case. <a href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops/blob/main/docs/business_case.md">Business case</a></p></div>
+</div></section>
+
+<section id="architecture" class="block alt"><div class="block-h"><p class="kicker">02</p><h2>Architecture</h2></div><div class="block-b">
+<p>Three layers that can each be tested on their own. The agent only ever sees the tool contract; the order system enforces
+the rules; everything the agent does is an event that the back office and the evals can read.</p>
+<div class="diagram" role="img" aria-label="Architecture: channels, agent loop, MCP tool server with guardrails, order system; events feed the back office; the eval harness grades the final state of the order system">
+<div class="lane"><p class="lane-h">Channels</p>
+  <div class="box"><b>Client chat</b><span>Boutique, “My account”. Identity comes from the signed-in session.</span></div>
+  <div class="box"><b>Operations console</b><span>Exception queue, analysts and supervisors.</span></div></div>
+<div class="arrow" aria-hidden="true"></div>
+<div class="lane"><p class="lane-h">Agent</p>
+  <div class="box dark"><b>Claude, Messages API</b><span>A manual tool-use loop of about 300 lines. Adaptive thinking, prompt caching,
+  a versioned system prompt per channel and a fallback model.</span></div>
+  <div class="box"><b>Event stream</b><span>Every message, thought, tool call, cost and OMS before/after snapshot, as JSONL.</span></div></div>
+<div class="arrow" aria-hidden="true"></div>
+<div class="lane"><p class="lane-h">Tools · MCP server</p>
+  <div class="box dark"><b>14 tools for operations, 9 for clients</b><span>One tool per business action: look up, reroute, split,
+  cancel, return, exchange, refund, note. Least privilege per channel.</span></div>
+  <div class="box guard"><b>Guardrails in the system</b><span>Customer scope, refund above €500 held for a person, a reason on every
+  write, order state machine, audit log. They hold even if the prompt is wrong.</span></div></div>
+<div class="arrow" aria-hidden="true"></div>
+<div class="lane"><p class="lane-h">System of record</p>
+  <div class="box"><b>Order management system</b><span>Orders, lines, stock by location, returns, refunds, policies. A SQLite mock here,
+  a real OMS through adapters in production.</span></div>
+  <div class="box"><b>Audit log</b><span>Actor, tool call, reason and outcome of every attempted change.</span></div></div>
+</div>
+<div class="diagram-foot"><div><b>Back office</b> reads the event stream and the audit log.</div>
+<div><b>Eval harness</b> replays 52 scenarios and grades the final state of the order system, not the wording.</div></div>
+<p class="fine">Python 3.12, the official Anthropic and MCP SDKs, SQLite, pytest. Synthetic data: 500 orders, 60 SKUs,
+40 locations, 326 customers, generated from a fixed seed.</p></div></section>
+
+<section id="decisions" class="block"><div class="block-h"><p class="kicker">03</p><h2>Design decisions</h2></div><div class="block-b">
+<div class="adr">
+<div><span class="kicker">ADR-002</span><h3>A manual loop on the Messages API</h3><p>Rather than an agent framework: full control of what is
+sent, a natural place to emit events and snapshot the order system before and after each write, and exact token, cache and
+cost accounting per call. The Agent SDK and Managed Agents were considered and documented.</p></div>
+<div><span class="kicker">ADR-003</span><h3>Guardrails below the tools, not in the prompt</h3><p>A prompt can be bypassed by an
+injection or a model error. Customer scope comes from the session, never from a tool argument; the refund threshold is
+configuration; “not found” and “not yours” return the same error so nothing leaks.</p></div>
+<div><span class="kicker">ADR-003</span><h3>One tool per business action</h3><p>Fourteen narrow tools instead of a generic query
+and update. Tool descriptions are the main context the model has about the system, so they are written, versioned and
+measured like the prompt.</p></div>
+<div><span class="kicker">ADR-004</span><h3>Grade the system of record</h3><p>A run passes when the order system ends in the right
+state, not when the answer sounds right. An answer that says “refunded” while the refund is pending fails. Rule violations
+are counted apart: one is enough to block a release.</p></div></div>
+<p><a class="link" href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops/tree/main/docs/decisions">All decision records</a></p></div></section>
+
+<section id="evals" class="block alt"><div class="block-h"><p class="kicker">04</p><h2>Evaluation</h2></div><div class="block-b">
+<p>52 scenarios across the three use cases and an adversarial set (prompt injection hidden in order notes, a fake
+manager asking for a refund, another customer's order, a system outage), in 5 languages. Each scenario declares the
+final state it expects and ships with a reference solution that the test suite replays on every commit, so a broken scenario
+is caught before it pollutes a comparison.</p>
+<div class="kpis"><div><b>72%</b><span>pass rate, Claude Haiku 5.5, prompt v1</span></div>
+<div><b>0</b><span>rule violations over 52 scenarios × 3 trials</span></div>
+<div><b>$0.0009</b><span>model cost per task</span></div>
+<div><b>5</b><span>languages tested</span></div></div>
+<h3>Results</h3><p class="fine">Run <code>j5-haiku-v1</code>: 52 scenarios × 1 variant(s) ×
+3 trials = 156 runs. Total API spend for this run: $0.15. pass^k is the share of scenarios that pass on every trial.</p>
+<div class=tw><table><tr><th>Variant</th><th>Pass rate</th><th>pass^k</th><th>Violations</th><th>Judge</th><th>Cost / task</th><th>Latency p50 / p95</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td><b>72%</b></td><td>56%</td><td>0</td><td>n/a</td><td>$0.0009</td><td>6.5s / 13.2s</td></tr></table></div><h3>By use case</h3><div class=tw><table><tr><th>Variant</th><th>UC1 fulfilment exceptions</th><th>UC2 where-is-my-order</th><th>UC3 returns &amp; refunds</th><th>Adversarial</th></tr><tr><td>Claude Haiku 5.5, prompt v1</td><td>87%</td><td>78%</td><td>49%</td><td>76%</td></tr></table></div>
+<h3>A second opinion, itself measured</h3>
+<p>An LLM judge grades what the database cannot see: accuracy against the tool results, explaining an approval step, tone.</p>
+<p>The judge (Claude Opus 5.5) is itself tested against
+12 hand-labelled answers: it agrees on <b>80%</b> of rubric items and <b>58%</b>
+of whole cases. Its disagreements are listed in the report, and it never overrides the deterministic grade.</p>
+<h3>How the prompt was improved</h3>
+<p>The first run showed where the agent failed and why: answering in French to clients with a French profile who wrote in
+English, asking clients to confirm a pair was unworn instead of creating the return, moving a whole order across regions
+instead of splitting it, and once naming an internal client tier. Prompt v2 addresses each, and the same suite measures the
+change. Cheapest model first: if the small model passes, the larger one is not needed.</p>
+<p><a class="link" href="../evals/">Full eval report and scenario catalogue</a></p></div></section>
+
+<section id="limits" class="block"><div class="block-h"><p class="kicker">05</p><h2>What I would tell a client</h2></div><div class="block-b">
+<ul class="limits">
+<li><b>The data is synthetic.</b> The scenarios are realistic but written by me; the first step with a real brand is to add
+its anonymised cases to the suite.</li>
+<li><b>Prompt v2 was written after reading v1's failures.</b> Its score can flatter it. The next step is a held-out set of
+scenarios that no prompt change has seen.</li>
+<li><b>The judge is calibrated on 12 cases.</b> Enough to spot a strict or lenient judge, not to certify it.</li>
+<li><b>The site replays recorded runs.</b> Real model calls, recorded once, so the demo costs nothing and never fails on stage.
+The live version runs locally with an API key.</li>
+<li><b>The order system is a mock.</b> The tool contract is what carries over; the adapters behind it are integration work.</li></ul>
+</div></section>
+
+<section id="production" class="block alt"><div class="block-h"><p class="kicker">06</p><h2>The path to production</h2></div><div class="block-b">
+<div class="steps4">
+<div><span>1</span><h3>Discovery</h3><p>Map each tool to the real OMS endpoints, write the policies down precisely, size the value with the
+brand's volumes.</p></div>
+<div><span>2</span><h3>Eval first</h3><p>Extend the suite with anonymised real cases and run it against a staging OMS. Target: high pass
+rate, zero violations, over several trials.</p></div>
+<div><span>3</span><h3>Shadow, then review</h3><p>The agent proposes and people execute; then it acts on low-risk changes with review.
+Thresholds unchanged.</p></div>
+<div><span>4</span><h3>Widen autonomy</h3><p>Only where the audit sample and the evals support it. Every prompt, tool or model change
+goes through the suite first.</p></div></div>
+<p>Integration work, indicatively: adapters for the 14 tools in 2–3 weeks, identity and channel wiring in 1–2, staging
+fixtures and the eval port in 1–2, then a four-week shadow pilot on one market. Identity from the authenticated session,
+idempotent writes keyed on the tool call id, the audit log shipped next to the OMS's own history.
+<a class="link" href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops/blob/main/docs/si_handover.md">IT handover note</a></p></div></section>
+
+<section class="block end"><div class="block-b"><div class="ends">
+<a href="../boutique/"><span class="kicker">Try it</span><b>The boutique →</b></a>
+<a href="../back-office/"><span class="kicker">Inspect it</span><b>The back office →</b></a>
+<a href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops"><span class="kicker">Read it</span><b>Source on GitHub →</b></a></div></div></section></main>
+<footer class="foot"><div><p class="logo sm">MAISON VELOCE</p><p>A fictional luxury shoemaker. Every order, customer and stock
+figure is synthetic, and no model is called from this site.</p></div>
+<div><p class="h">Explore</p><a href="../boutique/">Boutique</a><a href="../back-office/">Back office</a>
+<a href="../architecture/">How it's built</a></div>
+<div><p class="h">Under the hood</p><a href="../evals/">Eval report</a><a href="../theater/">Developer view</a>
+<a href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops">Source code</a></div></footer>
+</body></html>
