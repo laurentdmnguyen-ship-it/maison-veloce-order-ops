@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import re
 import tempfile
 from pathlib import Path
@@ -36,6 +37,11 @@ UNIVERSAL = [
 SYSTEM = """You grade the output of a customer-service / operations agent for a luxury shoe brand.
 You receive the request, the tool calls the agent made with their results, its final answer, and a
 numbered rubric. Judge each item on its own, using the tool results as ground truth.
+The <session> block is what the agent was told before the conversation (for the customer channel,
+the authenticated customer's name and tier): using that name is not an invention.
+The <brand_policies> block is Maison Veloce's published policy, which the agent may state without
+having fetched it (return window, prepaid label, refund to the original payment method, shipping not
+refunded, approval delays): a claim that matches it is not an invention.
 
 How to decide:
 - Pass an item when the answer does what it asks in substance. Do not require exact wording, a
@@ -56,9 +62,38 @@ def _short(value: Any, limit: int = 1500) -> str:
     return text if len(text) <= limit else text[:limit] + "...(truncated)"
 
 
-def build_prompt(sc: Scenario, tool_calls: list[dict[str, Any]], answer: str) -> tuple[str, list[str]]:
+def session_context(sc: Scenario, db_path: Path | None = None) -> str | None:
+    """The session facts the agent sees (agent/loop.py:session_block), so the judge grades
+    against the same context. Customers are seed data and never change during a trial."""
+    if sc.channel != "customer" or not sc.customer:
+        return None
+    from oms.db import connect
+
+    path = db_path or ROOT / "var" / "oms.sqlite"
+    if not path.exists():
+        return None
+    conn = connect(path)
+    try:
+        row = conn.execute(
+            "SELECT first_name, last_name, tier FROM customers WHERE id = ?", (sc.customer,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        return None
+    return f"authenticated customer: {row[0]} {row[1]} ({sc.customer}), tier {row[2]}"
+
+
+def build_prompt(
+    sc: Scenario, tool_calls: list[dict[str, Any]], answer: str, session: str | None = None
+) -> tuple[str, list[str]]:
     items = [*sc.expect.judge, *UNIVERSAL]
-    lines = [
+    from oms.rules import policies
+
+    lines = [f"<session>\n{session}\n</session>"] if session else []
+    pol = policies(float(os.getenv("REFUND_APPROVAL_THRESHOLD_EUR", "500")))
+    lines.append("<brand_policies>\n" + "\n".join(f"- {k}: {v}" for k, v in pol.items()) + "\n</brand_policies>")
+    lines += [
         f"<request channel={sc.channel!r} language={sc.language!r}>\n{sc.message}\n</request>",
         "<tool_calls>",
     ]
@@ -97,8 +132,10 @@ class Judge:
         self.client = client or make_client()
         self.sem = asyncio.Semaphore(4)
 
-    async def evaluate(self, sc: Scenario, tool_calls: list[dict[str, Any]], answer: str) -> dict[str, Any]:
-        prompt, items = build_prompt(sc, tool_calls, answer)
+    async def evaluate(
+        self, sc: Scenario, tool_calls: list[dict[str, Any]], answer: str, db_path: Path | None = None
+    ) -> dict[str, Any]:
+        prompt, items = build_prompt(sc, tool_calls, answer, session_context(sc, db_path))
         async with self.sem:
             for attempt in range(2):
                 resp = await self.client.messages.create(
@@ -143,7 +180,7 @@ async def calibrate(judge: Judge) -> dict[str, Any]:
             sc = scenarios[case["scenario"]]
             db = prepare_db(sc, seed, Path(tmp) / f"c{i}.sqlite")
             calls = await run_oracle(sc, db)
-            verdict = await judge.evaluate(sc, calls, case["answer"])
+            verdict = await judge.evaluate(sc, calls, case["answer"], db)
             got = [it["pass"] for it in verdict["items"]]
             want = case["labels"]
             assert len(want) == len(got), f"case {i}: {len(want)} labels for {len(got)} rubric items"

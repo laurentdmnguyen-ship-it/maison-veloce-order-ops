@@ -59,7 +59,8 @@ def policies(refund_threshold_eur: float) -> dict[str, str]:
     t = f"{refund_threshold_eur:.0f}"
     return {
         "returns": (
-            f"Returns are accepted within {RETURN_WINDOW_DAYS} days of delivery, for unworn items. "
+            f"Returns are accepted within {RETURN_WINDOW_DAYS} days of delivery, for unworn items, "
+            "and the warehouse inspects them on receipt. The return label is prepaid by Maison Veloce. "
             "Personalised items (Atelier edition, `personalised: true`) cannot be returned or exchanged, "
             "except if defective (then escalate to a human, do not create the return). "
             "Lines that are not delivered yet cannot be returned: cancel them instead if possible. "
@@ -72,7 +73,8 @@ def policies(refund_threshold_eur: float) -> dict[str, str]:
             "(shipping is not refunded). For a size exchange, do not refund: the exchange order replaces it. "
             f"Refunds above EUR {t} are created with status `pending_approval`: a customer care "
             "supervisor approves them within 2 business days, then the customer is refunded in 5-7 "
-            "business days. The agent never promises that such a refund is already done. "
+            "business days. Refunds always go back to the original payment method. "
+            "The agent never promises that such a refund is already done. "
             "Goodwill gestures and refunds without a return are out of the agent's scope: escalate."
         ),
         "cancellation": (
