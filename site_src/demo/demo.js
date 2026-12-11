@@ -16,7 +16,16 @@
     const p = product(m);
     return { model: m, colour: c, size, name: p ? `Veloce ${p.name}` : s, colourName: D.colours[c]?.name || c, hex: D.colours[c]?.hex || "#999" };
   }
-  const shoe = (m, c) => window.sneakerSVG(m, D.colours[c].hex, `Veloce ${product(m).name} ${D.colours[c].name}`);
+  // Product photos: an exact photo for the model and colour when there is one, otherwise the
+  // model's main photo with a "shown in" note.
+  function photos(m, c) {
+    const p = D.photos[m];
+    const own = p.byColour[c];
+    return own ? { list: own, shownIn: null } : { list: p.byColour[p.main], shownIn: p.shownIn };
+  }
+  const img = (name, alt, cls = "", sizes = "(max-width: 900px) 50vw, 300px") =>
+    `<img class="${cls}" src="${D.img}${name}-sm.webp" srcset="${D.img}${name}-sm.webp ${D.imgW[name] / 2}w, ${D.img}${name}.webp ${D.imgW[name]}w" sizes="${sizes}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+  const shoe = (m, c) => img(photos(m, c).list[0], `Veloce ${product(m).name} ${D.colours[c].name}`);
   function place(id, fallback) {
     const n = D.locations[id] || fallback || id;
     const m = /^Maison Veloce (.+?) \d+$/.exec(n);
@@ -33,7 +42,7 @@
   // ------------------------------------------------------------------ storefront
   const ELISE = D.demos.fulfil.find((e) => e.type === "tool_result" && e.name === "get_order").result;
   const ELISE_BAG = ELISE.lines.map((l) => l.sku);
-  const store = { view: "plp", model: null, colour: null, size: null, bag: [], placed: false, swapped: false };
+  const store = { view: "plp", img: 0, model: null, colour: null, size: null, bag: [], placed: false, swapped: false };
   const storeEl = $("#store");
   const urlEl = $("#store-url");
   const stockOf = (s) => D.stock[s] || { EU: 0, US: 0 };
@@ -44,9 +53,9 @@
   }
   function viewPLP() {
     urlEl.textContent = "maison-veloce.example/collection";
-    return `<div class="s-body"><div class="s-title"><h3>The collection</h3><p>Five silhouettes, made in Italy.</p></div>
+    return `<div class="s-body"><div class="banner-hero">${img("collection", "Loafers on a stone step in Paris", "", "(max-width: 900px) 100vw, 1100px")}<div><h3>The collection</h3><p>Five silhouettes, made in Italy.</p></div></div>
       <div class="plp">${D.products.map((p) => `<button class="tile" data-pdp="${p.code}">
-        <div class="tile-pic">${shoe(p.code, p.colours[0])}</div>
+        <div class="tile-pic">${shoe(p.code, D.photos[p.code].colour)}</div>
         <div class="tile-meta"><span class="tile-name">Veloce ${esc(p.name)}</span><span>${eur(p.price)}</span></div>
         <div class="dots">${p.colours.map((c) => `<i style="background:${D.colours[c].hex}"></i>`).join("")}</div>
         ${p.code === "ALT" ? '<span class="tag">Élise\'s pick</span>' : ""}</button>`).join("")}</div></div>`;
@@ -68,7 +77,11 @@
         : `<span class="dot warn"></span>Ships from the US.`;
     }
     return `<div class="s-body pdp">
-      <div class="pdp-pic">${shoe(p.code, c)}</div>
+      <div class="pdp-gallery">${(() => {
+        const ph = photos(p.code, c), i = Math.min(store.img, ph.list.length - 1);
+        return `<div class="pdp-pic">${img(ph.list[i], `Veloce ${p.name}`, "", "(max-width: 900px) 100vw, 640px")}${ph.shownIn ? `<span class="shown">Shown in ${esc(ph.shownIn)}</span>` : ""}</div>` +
+          (ph.list.length > 1 ? `<div class="thumbs">${ph.list.map((n, k) => `<button class="thumb${k === i ? " on" : ""}" data-img="${k}">${img(n, "", "", "80px")}</button>`).join("")}</div>` : "");
+      })()}</div>
       <div class="pdp-info"><button class="back" data-go="plp">‹ Collection</button>
         <h3>Veloce ${esc(p.name)}</h3><p class="price">${eur(p.price)}</p><p class="blurb">${esc(p.blurb)}</p>
         <p class="label">Colour · <span>${esc(D.colours[c].name)}</span></p>
@@ -131,8 +144,9 @@
     const d = b.dataset;
     if (d.go) { if (store.placed && d.go !== "plp") return; store.view = d.go; }
     if (d.go === "plp" && store.placed) { store.placed = false; store.bag = []; store.swapped = false; }
-    if (d.pdp) { const p = product(d.pdp); Object.assign(store, { view: "pdp", model: p.code, colour: p.colours[0], size: null }); }
-    if (d.colour) { store.colour = d.colour; store.size = null; }
+    if (d.pdp) { const p = product(d.pdp); Object.assign(store, { view: "pdp", model: p.code, colour: D.photos[p.code].colour, size: null, img: 0 }); }
+    if (d.colour) { store.colour = d.colour; store.size = null; store.img = 0; }
+    if (d.img) store.img = +d.img;
     if (d.size) store.size = d.size;
     if ("add" in d) { store.bag.push(`VLC-${store.model}-${store.colour}-${store.size}`); store.view = "bag"; }
     if (d.remove) store.bag.splice(+d.remove, 1);
@@ -280,6 +294,7 @@
       this.steps = this.root.querySelector(".steps");
       this.orderEl = this.root.querySelector(".order");
       this.chat.innerHTML = ""; this.steps.innerHTML = "";
+      this.root.closest(".chapter").classList.remove("rerouted");
       this.root.querySelector(".outcome").hidden = true;
       this.state = this.initial;
       this.orderEl.innerHTML = this.state ? renderOrder(this.state) : "";
@@ -335,6 +350,7 @@
         const n = narrate(p.call, e, this.ctx);
         const icon = { read: "", write: "", guard: "", bad: "" }[n.tone];
         p.li.className = `step ${n.tone}`;
+        if (p.call.name === "reroute_fulfilment" && !e.is_error) this.root.closest(".chapter").classList.add("rerouted");
         p.li.innerHTML = `<span class="ico">${icon}</span><div><p class="s-title">${n.title}</p>${n.detail ? `<p class="s-detail">${n.detail}</p>` : ""}
           ${n.reason ? `<p class="s-reason">Reason written to the audit log: “${esc(n.reason)}”</p>` : ""}
           <div class="raw"><code>${esc(p.call.name)}</code><pre>${esc(JSON.stringify(p.call.input, null, 1))}</pre><pre>${esc(clip(JSON.stringify(e.result, null, 1), 1400))}</pre></div></div>`;

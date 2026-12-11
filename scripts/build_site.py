@@ -38,12 +38,39 @@ SWATCH = {
     "ROS": "#8e2b2b",
 }
 BLURB = {
-    "COR": "Lightweight runner on a sculpted rubber sole. Made in the Marche.",
-    "ALT": "High-top in full-grain leather with a padded collar. Our signature silhouette.",
-    "BRE": "The court classic: clean lines, hand-stitched cupsole.",
-    "LID": "Unlined slip-on for summer evenings by the lake.",
-    "VEL": "Hand-finished in our Milan atelier. Available with Atelier personalisation.",
+    "COR": "A clean white leather sneaker on a stitched cupsole. Made in the Marche.",
+    "ALT": "Penny loafer in full-grain calf, hand-stitched apron. Our signature silhouette.",
+    "BRE": "Derby in burnished calf with a leather sole, for every day.",
+    "LID": "Chelsea boot in soft suede with elastic gussets. Pulls on in a second.",
+    "VEL": "Lace-up ankle boot, hand-finished in our Milan atelier. Available with Atelier personalisation.",
 }
+# Product photos (site_src/img, from scripts/optimize_images.py). For each model: photos per
+# colour code, the colour shown by default, and what to say when a colour has no photo.
+PHOTOS = {
+    "ALT": {
+        "byColour": {
+            "NER": ["alta-black", "alta-black-profile", "alta-black-top", "alta-black-detail"],
+            "CUO": ["alta-cognac"],
+        },
+        "main": "NER",
+        "shownIn": "black",
+    },
+    "COR": {"byColour": {"BIA": ["corsa-white"]}, "main": "BIA", "shownIn": "white"},
+    "BRE": {"byColour": {"_": ["brera-bordeaux"]}, "main": "_", "shownIn": "bordeaux"},
+    "LID": {"byColour": {"SAB": ["lido-sand"]}, "main": "SAB", "shownIn": "sand suede"},
+    "VEL": {"byColour": {"NER": ["vela-black"]}, "main": "NER", "shownIn": "black"},
+}
+IMG = ROOT / "site_src" / "img"
+
+
+def img_tag(name: str, alt: str, up: str, sizes: str = "100vw", cls: str = "") -> str:
+    from PIL import Image
+
+    w = Image.open(IMG / f"{name}.webp").width
+    return (
+        f'<img class="{cls}" src="{up}img/{name}-sm.webp" srcset="{up}img/{name}-sm.webp {w // 2}w, '
+        f'{up}img/{name}.webp {w}w" sizes="{sizes}" alt="{esc(alt)}" loading="lazy" decoding="async">'
+    )
 
 
 def esc(s: Any) -> str:
@@ -149,6 +176,8 @@ SCENES = [
         "lead": "A customer in Lyon asks, in French, where her order is, and cancels one of the two pairs. "
         "The agent can only see her own orders: the server enforces it.",
         "kind": "phone",
+        "image": "parcel-delivered",
+        "image_alt": "A Maison Veloce parcel delivered on a doorstep",
         "who": "the customer",
         "chat_title": "Maison Veloce",
         "chat_sub": "Client care · usually replies in seconds",
@@ -163,6 +192,8 @@ SCENES = [
         "lead": "A customer wants to send back a €690 pair. The agent sets up the return in seconds, but any "
         "refund above €500 needs a person to approve it.",
         "kind": "phone",
+        "image": "return-box",
+        "image_alt": "A pair of loafers packed back into its box for a return",
         "who": "the customer",
         "chat_title": "Maison Veloce",
         "chat_sub": "Client care · usually replies in seconds",
@@ -173,10 +204,37 @@ SCENES = [
 ]
 
 
+def _width(f: Path) -> int:
+    from PIL import Image
+
+    return Image.open(f).width
+
+
+ROUTE = """<div class="route">
+  <figure class="route-from">{milan}<figcaption><span class="pill bad">Pick failed</span><b>Milan Central Warehouse</b>
+  <span>The Alta in size 40 can't be found on the shelf.</span></figcaption></figure>
+  <div class="route-arrow" aria-hidden="true">→</div>
+  <figure class="route-to">{paris}<figcaption><span class="pill ok">New origin</span><b>Paris boutique</b>
+  <span>Both pairs in stock, two days from Élise's door.</span></figcaption></figure>
+</div>"""
+
+
 def scene_html(s: dict[str, Any]) -> str:
+    head = f"""<div><p class="eyebrow">{esc(s["eyebrow"])}</p><h2>{esc(s["title"])}</h2>
+  <p class="lead">{esc(s["lead"])}</p></div>"""
+    extra = ""
+    if s.get("image"):
+        head = f'<div class="chapter-head with-img">{head}<div class="head-img">{img_tag(s["image"], s["image_alt"], "../", "(max-width: 900px) 100vw, 520px")}</div></div>'
+    else:
+        head = f'<div class="chapter-head">{head}</div>'
+    if s["id"] == "fulfil":
+        sizes = "(max-width: 900px) 100vw, 520px"
+        extra = ROUTE.format(
+            milan=img_tag("milan-warehouse", "Aisles of shoe boxes in the Milan warehouse", "../", sizes),
+            paris=img_tag("paris-boutique", "The Maison Veloce boutique in Paris", "../", sizes),
+        )
     return f"""<section id="{s["id"]}" class="chapter{" alt" if s["alt"] else ""}">
-  <div class="chapter-head"><p class="eyebrow">{esc(s["eyebrow"])}</p><h2>{esc(s["title"])}</h2>
-  <p class="lead">{esc(s["lead"])}</p></div>
+  {head}{extra}
   <div class="scene {s["kind"]}">
     <div><p class="col-label">What {esc(s["who"])} sees</p>
       <div class="chat {"phone" if s["kind"] == "phone" else "desk"}"><div class="chat-top"><span class="av">MV</span>
@@ -223,6 +281,12 @@ scenario, {esc(ev["cost"])} per task. The recorded runs above use Claude Sonnet 
         "stock": snap["stock"],
         "locations": snap["locations"],
         "demos": load_recordings(),
+        "photos": {
+            code: {**ph, "colour": ph["main"] if ph["main"] in MODELS[code][2] else MODELS[code][2][0]}
+            for code, ph in PHOTOS.items()
+        },
+        "img": "../img/",
+        "imgW": {f.stem: _width(f) for f in IMG.glob("*.webp") if not f.stem.endswith("-sm")},
     }
     body = (
         (ROOT / "site_src" / "demo" / "body.html")
@@ -232,7 +296,7 @@ scenario, {esc(ev["cost"])} per task. The recorded runs above use Claude Sonnet 
         .replace("{{SCENARIOS}}", str(n_scen))
     )
     blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-    scripts = f'<script>window.MV = {blob};</script><script src="../sneaker.js"></script><script src="demo.js"></script>'
+    scripts = f'<script>window.MV = {blob};</script><script src="demo.js"></script>'
     return page("Interactive demo", body, "demo", scripts=scripts)
 
 
@@ -334,17 +398,18 @@ def build_home(snap: dict[str, Any], repo: str) -> str:
     c = snap["counts"]
     body = f"""<section class="hero center"><p class="eyebrow">Maison Veloce · Order Ops Agent</p>
 <h1>The agent that keeps<br>every order on track.</h1>
-<p class="lead">Claude works the order system of a luxury sneaker house, from a missing pair in the warehouse to
+<p class="lead">Claude works the order system of a luxury shoemaker, from a missing pair in the warehouse to
 “where is my order?” and returns, behind rules it cannot bend.</p>
 <p class="cta"><a class="btn-primary" href="demo/">Take the interactive tour</a><a class="btn-link" href="evals/">See how it's tested ›</a></p>
-<div class="hero-shoe" id="hero-shoe"></div></section>
+</section>
+<div class="hero-img">{img_tag("hero", "A black Maison Veloce loafer floating in a ring of light", "", "(max-width: 1200px) 100vw, 1200px")}</div>
 <section class="chapter alt"><div class="chapter-head"><h2>Three moments that matter.</h2></div>
 <div class="cards3">
-<div class="card"><span class="num">Fulfilment</span><h3>A pair goes missing</h3><p>The warehouse can't pick a pair. The agent searches
+<div class="card">{img_tag("milan-warehouse", "The Milan warehouse", "", "(max-width: 900px) 100vw, 380px", "card-img")}<span class="num">Fulfilment</span><h3>A pair goes missing</h3><p>The warehouse can't pick a pair. The agent searches
 {c["locations"]} warehouses and boutiques, applies the sourcing policy and reroutes the parcel, so the delivery promise holds.</p></div>
-<div class="card"><span class="num">Customer care</span><h3>“Where's my order?”</h3><p>Tracking, cancellations and size exchanges, in
+<div class="card">{img_tag("parcel-delivered", "A delivered parcel", "", "(max-width: 900px) 100vw, 380px", "card-img")}<span class="num">Customer care</span><h3>“Where's my order?”</h3><p>Tracking, cancellations and size exchanges, in
 five languages. Each customer only ever sees their own orders.</p></div>
-<div class="card"><span class="num">Returns</span><h3>Returns and refunds</h3><p>Return windows and personalised items are checked
+<div class="card">{img_tag("return-box", "A return packed in its box", "", "(max-width: 900px) 100vw, 380px", "card-img")}<span class="num">Returns</span><h3>Returns and refunds</h3><p>Return windows and personalised items are checked
 automatically. Refunds above €500 always wait for a person.</p></div></div></section>
 <section class="chapter"><div class="chapter-head"><h2>How it works.</h2></div>
 <div class="how">
@@ -354,11 +419,7 @@ automatically. Refunds above €500 always wait for a person.</p></div></div></s
 system itself, not in the prompt.</p></div></div>
 <p class="fine" style="margin-top:40px">Synthetic data: {c["orders"]} orders, {c["products"]} SKUs, {c["customers"]} customers. No model is called from this
 site and no API key is deployed. <a href="{esc(repo)}">Source code</a></p></section>"""
-    scripts = (
-        '<script src="sneaker.js"></script><script>document.getElementById("hero-shoe").innerHTML = '
-        'sneakerSVG("ALT", "#1f1d1b", "Veloce Alta black");</script>'
-    )
-    return page("Overview", body, "home", depth=0, scripts=scripts)
+    return page("Overview", body, "home", depth=0)
 
 
 REDIRECT = """<!doctype html><meta charset="utf-8"><title>Maison Veloce</title>
@@ -378,7 +439,7 @@ def main() -> None:
     snap = snapshot()
     src = ROOT / "site_src"
     shutil.copy(src / "site.css", SITE / "site.css")
-    shutil.copy(src / "sneaker.js", SITE / "sneaker.js")
+    shutil.copytree(src / "img", SITE / "img")
     shutil.copy(src / "demo" / "demo.js", SITE / "demo" / "demo.js")
     (SITE / "index.html").write_text(build_home(snap, a.repo), encoding="utf-8")
     (SITE / "demo" / "index.html").write_text(build_demo(snap), encoding="utf-8")
