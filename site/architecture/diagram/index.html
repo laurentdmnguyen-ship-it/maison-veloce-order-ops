@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture diagram · Maison Veloce</title><link rel="stylesheet" href="../../site.css"></head>
+<body class="arch-solo"><header class="top"><a class="logo" href="../../">MAISON VELOCE</a><nav><a href="../../boutique/">Boutique</a><a href="../../back-office/">Back office</a><a href="../../architecture/" class=on>How it's built</a><a href="../../evals/">Evals</a></nav></header>
+<main><section class="arch-page"><p class="kicker">Maison Veloce · Order operations agent</p>
+<h1>How the agent is built</h1><figure class="arch" role="img" aria-label="Architecture: a request from a channel enters the Claude agent loop on the
+Messages API, which calls tools on an MCP server; every write passes server-side guardrails before reaching the order system.
+Around it, the eval harness, the test suite and the event stream (Agent Theater, back office).">
+<div class="arch-flow">
+  <div class="arch-col"><p class="arch-h"><span>1</span>Channels</p>
+    <div class="abox"><b>Client chat</b><span>Boutique, “My account”. The client’s identity comes from the signed-in session.</span></div>
+    <div class="abox"><b>Operations console</b><span>Fulfilment exceptions, analysts, supervisors.</span></div></div>
+  <div class="arch-link"><i>request</i></div>
+  <div class="arch-col"><p class="arch-h"><span>2</span>Agent loop</p>
+    <div class="abox dark"><b>Claude · Messages API</b><ul>
+      <li>Manual tool-use loop, about 300 lines, no framework</li>
+      <li>Prompt caching: tools + system, then the conversation</li>
+      <li>Adaptive thinking, server-side fallback model</li>
+      <li>System prompt versioned per channel (v1, v2)</li>
+      <li>Tokens, cache hits, latency and cost per call</li></ul></div></div>
+  <div class="arch-link"><i>tool_use</i><i class="back">result</i></div>
+  <div class="arch-col"><p class="arch-h"><span>3</span>MCP server</p>
+    <div class="abox dark"><b>oms-mcp · 14 tools ops / 9 client</b><ul>
+      <li>One tool per business action: 7 reads, 7 writes</li>
+      <li>Strict JSON schemas, descriptions that say what a tool does not do</li>
+      <li>Least privilege: the client channel never sees sourcing tools</li>
+      <li>Errors as <code>{error, message, hint}</code></li></ul></div></div>
+  <div class="arch-link"><i>write</i></div>
+  <div class="arch-col"><p class="arch-h"><span>4</span>Guardrails, server side</p>
+    <div class="abox guard"><ul>
+      <li><b>Client scope</b> from the session, never from a tool argument; “not yours” = “not found”</li>
+      <li><b>Refund above €500</b> created as pending: a person approves</li>
+      <li><b>A reason</b> is required on every write</li>
+      <li><b>State machine</b>: no cancel after pick, no reroute after shipping</li>
+      <li><b>Audit log</b> of every attempt, accepted or refused</li></ul></div>
+    <div class="arch-down"></div>
+    <div class="abox"><b>Order management system</b><span>Mock OMS on SQLite, synthetic seed: orders, stock in 40 locations,
+    returns, refunds, policies. A real OMS behind the same tools in production.</span></div></div>
+</div>
+<div class="arch-around"><p class="arch-h">Around the agent</p>
+  <div class="abox"><b>Evals · 52 scenarios</b><span>3 use cases + adversarial, 5 languages. Graded on the final state
+  of the OMS, forbidden tools counted as violations, a calibrated LLM judge for what the database can't see.</span></div>
+  <div class="abox"><b>Tests · pytest, no API key</b><span>OMS rules, MCP server, agent loop with a fake Claude, and every
+  scenario's reference solution replayed on each commit. Anonymisation check in CI.</span></div>
+  <div class="abox"><b>Event stream → Theater and back office</b><span>Every message, thought, tool call, cost and OMS
+  before/after snapshot as JSONL. The site replays recorded runs.</span></div></div>
+<figcaption class="fine">The prompt can be wrong or injected: the rules hold anyway, because they live in the server and the OMS,
+not in the prompt (ADR-003).</figcaption>
+</figure>
+<p class="fine"><a class="link" href="../">Back to How it's built</a> · <a class="link" href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops">Source on GitHub</a></p></section></main>
+<footer class="foot"><div><p class="logo sm">MAISON VELOCE</p><p>A fictional luxury shoemaker. Every order, customer and stock
+figure is synthetic, and no model is called from this site.</p></div>
+<div><p class="h">Explore</p><a href="../../boutique/">Boutique</a><a href="../../back-office/">Back office</a>
+<a href="../../architecture/">How it's built</a></div>
+<div><p class="h">Under the hood</p><a href="../../evals/">Eval report</a><a href="../../theater/">Developer view</a>
+<a href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops">Source code</a></div></footer>
+</body></html>

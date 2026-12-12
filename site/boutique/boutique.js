@@ -173,9 +173,25 @@
       <div class="orders">
       ${mine.map((o) => `<a class="order-row" href="#/order/${o.id}"><div class="or-imgs">${o.lines.slice(0, 3).map((s) => { const k = sku(s); return shoe(k.model, k.colour, "80px"); }).join("")}</div>
         <div><b>${esc(o.id)}</b><span>Placed ${date(o.placed)} · ${o.lines.length} item(s) · ${eur(o.total)}</span></div>${pill("confirmed")}<span class="arrow">›</span></a>`).join("")}
-      ${demo.map((r) => { const s = stateOf(r); return `<a class="order-row" href="#/order/${s.id}"><div class="or-imgs">${s.lines.map((l) => { const k = sku(l.sku); return shoe(k.model, k.colour, "80px"); }).join("")}</div>
-        <div><b>${esc(s.id)}</b><span>Placed ${date(s.created)} · ${s.lines.length} item(s) · ${eur(s.total)}</span></div>${pill(s.status)}<span class="arrow">›</span></a>`; }).join("")}
+      ${demo.map((r) => { const s = stateOf(r); return `<div class="order-wrap"><a class="order-row" href="#/order/${s.id}"><div class="or-imgs">${s.lines.map((l) => { const k = sku(l.sku); return shoe(k.model, k.colour, "80px"); }).join("")}</div>
+        <div><b>${esc(s.id)}</b><span>Placed ${date(s.created)} · ${s.lines.length} item(s) · ${eur(s.total)}</span></div>${pill(s.status)}<span class="arrow">›</span></a>
+        ${agentFlag(r.key)}</div>`; }).join("")}
       </div><p class="fine">Orders ${p.runs.map((k) => runs[k].initial.id).join(", ")} come from the synthetic order system; what happens to them below replays a recorded run of the agent.</p></section>`;
+  }
+  // The agent is invisible while you shop; after purchase, a discreet line says when it acted.
+  const DID = {
+    fulfil: "found your delayed pair in Paris and rerouted the parcel",
+    track: "cancelled the pair you no longer wanted, before it shipped",
+    returns: "opened your return; the refund is waiting for a supervisor",
+  };
+  const TODO = {
+    fulfil: "a pair could not be picked in Milan. Open the order to see what it does",
+    track: "open the order and ask the concierge, our agent answers",
+    returns: "open the order to start a return with the concierge, our agent",
+  };
+  function agentFlag(key, now) {
+    if (!store.replayed[key]) return `<a class="agent-flag" href="#/order/${runs[key].initial.id}"><i></i><span><b>Our order agent can help here</b> · ${TODO[key]}.</span><u>Open the order ›</u></a>`;
+    return `<a class="agent-flag" href="../back-office/#/run/${key}"><i></i><span><b>${now ? "The order agent just stepped in on this order" : "The order agent stepped in on this order"}</b> · it ${DID[key]}.</span><u>See what it did in the back office ›</u></a>`;
   }
   const SCEN = {
     fulfil: { cta: "What happened to this order?", intro: "Two days after you ordered, the Milan warehouse could not find one of the pairs. Here is what you saw as a client, and what our order agent did behind the scenes.", chat: false },
@@ -200,7 +216,7 @@
     const r = Object.values(runs).find((x) => x.initial.id === id);
     if (!r) return `<p class="empty">Unknown order.</p>`;
     const sc = SCEN[r.key], done = store.replayed[r.key], s = done ? r.final : r.initial;
-    return `<section class="od"><p class="crumb"><a href="#/account">Account</a> / ${esc(id)}</p>
+    return `<section class="od"><p class="crumb"><a href="#/account">Account</a> / ${esc(id)}</p>${done ? agentFlag(r.key, true) : ""}
       <div class="od-grid"><div><h1 class="pt">Order ${esc(id)}</h1><p>Placed ${date(s.created)} · ${esc(s.method)} delivery to ${esc(s.city)} · promised by ${date(s.promised)}</p>
         <div id="od-state">${parcelBlock(s)}</div></div>
       <aside class="od-side"><p class="kicker">${sc.chat ? "Concierge" : "Behind the scenes"}</p><p>${sc.intro}</p>
@@ -223,6 +239,7 @@
         st.classList.add("flash");
         box.querySelector(".story").insertAdjacentHTML("beforeend", `<li class="ok">Back on track: delivery expected ${date((r.steps.find((x) => x.call && x.call.name === "reroute_fulfilment") || {}).result?.result?.estimated_delivery)}, before the promised ${date(r.initial.promised)}.</li>`);
         store.replayed[key] = true; save();
+        if (!document.querySelector(".od .agent-flag")) document.querySelector(".od .crumb").insertAdjacentHTML("afterend", agentFlag(key, true));
       }
     }, t));
   }
