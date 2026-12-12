@@ -132,6 +132,14 @@ input[readonly] { background: #f7f7f7; }
 .order-row b { display: block; font-weight: 400; letter-spacing: .08em; } .order-row span { color: var(--g); }
 .or-imgs { display: flex; gap: 4px; } .or-imgs img { width: 64px; height: 80px; background: var(--cream); }
 .arrow { font-size: 20px; color: var(--g); }
+.order-wrap { border-top: 1px solid var(--l); } .order-wrap .order-row { border: 0 !important; } .orders > .order-wrap:last-child { border-bottom: 1px solid var(--l); }
+.agent-flag { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; padding: 11px 14px; background: var(--cream); font-size: 12px; }
+.agent-flag i { flex: 0 0 7px; height: 7px; border-radius: 50%; background: #b8914a; box-shadow: 0 0 0 4px rgba(184,145,74,.18); animation: agent-pulse 2.4s ease-in-out infinite; }
+.agent-flag span { flex: 1 1 320px; color: #333; } .agent-flag b { font-weight: 500; color: var(--k); }
+.agent-flag u { text-underline-offset: 3px; letter-spacing: .02em; } .agent-flag:hover u { text-decoration-thickness: 2px; }
+.od .agent-flag { margin: -6px 0 24px; }
+@keyframes agent-pulse { 50% { box-shadow: 0 0 0 7px rgba(184,145,74,0); } }
+@media (prefers-reduced-motion: reduce) { .agent-flag i { animation: none; } }
 .od-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6%; }
 .od-side { background: var(--cream); padding: 28px; align-self: start; position: sticky; top: 90px; }
 .od-side p { margin: 0 0 12px; }

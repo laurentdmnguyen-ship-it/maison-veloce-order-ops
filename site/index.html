@@ -4,8 +4,17 @@
 <body class="home"><header class="top"><a class="logo" href="">MAISON VELOCE</a><nav><a href="boutique/">Boutique</a><a href="back-office/">Back office</a><a href="architecture/">How it's built</a><a href="evals/">Evals</a></nav></header>
 <main><section class="home-hero"><img class="" src="img/hero-sm.webp" srcset="img/hero-sm.webp 900w, img/hero.webp 1800w" sizes="100vw" alt="A black Maison Veloce loafer in a ring of light" fetchpriority="high" decoding="async">
 <div class="home-hero-t"><p class="kicker">Maison Veloce · Order operations agent</p>
-<h1>An AI agent that runs the orders of a luxury house.</h1>
-<p>Shop as a client, then open the back office to see what Claude did behind the scenes, and why you can trust it.</p></div></section>
+<h1>A Claude agent runs the orders behind this boutique.</h1>
+<p>It reroutes delayed parcels, answers clients in their language, opens returns, and stops where a person must decide.
+You never see it while you shop. Watch it work.</p>
+<a class="hero-cta" href="#live">Watch the agent work ↓</a></div></section>
+<section id="live" class="live"><div class="live-h"><p class="kicker">The agent at work · replayed from real runs</p>
+<h2>Request, tools, guardrails, result.</h2>
+<p>Three runs of Claude, recorded once against the synthetic order system. Every tool call goes through an MCP server, and
+every change is checked by the order system itself before it happens.</p>
+<div class="live-tabs" role="tablist"></div></div>
+<div class="live-panel"><ol class="live-stages"><li><span>1</span>Request</li><li><span>2</span>Tools · MCP</li>
+<li><span>3</span>Guardrails</li><li><span>4</span>Result</li></ol><ol class="live-feed" aria-live="polite"></ol></div></section>
 <section class="doors"><a class="door" href="boutique/"><img class="" src="img/collection-sm.webp" srcset="img/collection-sm.webp 900w, img/collection.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="The Maison Veloce collection" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">01 · As a client</span><h2>The boutique</h2>
 <p>Browse the collection, choose a size, check out with a demonstration card. Then open your account: track an order, cancel a pair, send one back, and watch the agent answer.</p><span class="arrow">Enter the boutique →</span></div></a><a class="door" href="back-office/"><img class="" src="img/milan-warehouse-sm.webp" srcset="img/milan-warehouse-sm.webp 900w, img/milan-warehouse.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="Shelves of shoe boxes in the Milan warehouse" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">02 · As an operator</span><h2>The back office</h2>
 <p>The same orders seen from inside: every tool the agent called, what it changed, the rules the system enforced, the refund waiting for a supervisor, the audit trail.</p><span class="arrow">Open the back office →</span></div></a><a class="door" href="architecture/"><img class="" src="img/paris-boutique-sm.webp" srcset="img/paris-boutique-sm.webp 900w, img/paris-boutique.webp 1800w" sizes="(max-width: 900px) 100vw, 33vw" alt="The Maison Veloce boutique in Paris" loading="lazy" decoding="async"><div class="door-t"><span class="kicker">03 · As a builder</span><h2>How it's built</h2>
@@ -16,4 +25,4 @@ figure is synthetic, and no model is called from this site.</p></div>
 <a href="architecture/">How it's built</a></div>
 <div><p class="h">Under the hood</p><a href="evals/">Eval report</a><a href="theater/">Developer view</a>
 <a href="https://github.com/laurentdmnguyen-ship-it/maison-veloce-order-ops">Source code</a></div></footer>
-</body></html>
+<script src="assets/data.js"></script><script src="assets/agent.js"></script><script src="assets/home.js"></script></body></html>

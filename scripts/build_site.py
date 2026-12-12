@@ -257,8 +257,11 @@ NAV = [
 ]
 
 
-def page(title: str, body: str, active: str, depth: int = 1, cls: str = "") -> str:
+def page(
+    title: str, body: str, active: str, depth: int = 1, cls: str = "", scripts: tuple[str, ...] = ()
+) -> str:
     up = "../" * depth
+    js = "".join(f'<script src="{up}{s}"></script>' for s in scripts)
     nav = "".join(
         f'<a href="{up}{href}"{" class=on" if key == active else ""}>{label}</a>' for key, href, label in NAV
     )
@@ -273,7 +276,7 @@ figure is synthetic, and no model is called from this site.</p></div>
 <a href="{up}architecture/">How it's built</a></div>
 <div><p class="h">Under the hood</p><a href="{up}evals/">Eval report</a><a href="{up}theater/">Developer view</a>
 <a href="{REPO_URL}">Source code</a></div></footer>
-</body></html>
+{js}</body></html>
 """
 
 
@@ -331,37 +334,77 @@ def build_home() -> str:
     ]
     body = f"""<section class="home-hero">{img_tag("hero", "A black Maison Veloce loafer in a ring of light", "", "100vw", eager=True)}
 <div class="home-hero-t"><p class="kicker">Maison Veloce · Order operations agent</p>
-<h1>An AI agent that runs the orders of a luxury house.</h1>
-<p>Shop as a client, then open the back office to see what Claude did behind the scenes, and why you can trust it.</p></div></section>
+<h1>A Claude agent runs the orders behind this boutique.</h1>
+<p>It reroutes delayed parcels, answers clients in their language, opens returns, and stops where a person must decide.
+You never see it while you shop. Watch it work.</p>
+<a class="hero-cta" href="#live">Watch the agent work ↓</a></div></section>
+<section id="live" class="live"><div class="live-h"><p class="kicker">The agent at work · replayed from real runs</p>
+<h2>Request, tools, guardrails, result.</h2>
+<p>Three runs of Claude, recorded once against the synthetic order system. Every tool call goes through an MCP server, and
+every change is checked by the order system itself before it happens.</p>
+<div class="live-tabs" role="tablist"></div></div>
+<div class="live-panel"><ol class="live-stages"><li><span>1</span>Request</li><li><span>2</span>Tools · MCP</li>
+<li><span>3</span>Guardrails</li><li><span>4</span>Result</li></ol><ol class="live-feed" aria-live="polite"></ol></div></section>
 <section class="doors">{"".join(doors)}</section>"""
-    return page("Order operations agent", body, "", depth=0, cls="home")
+    return page(
+        "Order operations agent",
+        body,
+        "",
+        depth=0,
+        cls="home",
+        scripts=("assets/data.js", "assets/agent.js", "assets/home.js"),
+    )
 
 
 # ---------------------------------------------------------------------------- architecture
 
-DIAGRAM = """<div class="diagram" role="img" aria-label="Architecture: channels, agent loop, MCP tool server with guardrails, order system; events feed the back office; the eval harness grades the final state of the order system">
-<div class="lane"><p class="lane-h">Channels</p>
-  <div class="box"><b>Client chat</b><span>Boutique, “My account”. Identity comes from the signed-in session.</span></div>
-  <div class="box"><b>Operations console</b><span>Exception queue, analysts and supervisors.</span></div></div>
-<div class="arrow" aria-hidden="true"></div>
-<div class="lane"><p class="lane-h">Agent</p>
-  <div class="box dark"><b>Claude, Messages API</b><span>A manual tool-use loop of about 300 lines. Adaptive thinking, prompt caching,
-  a versioned system prompt per channel and a fallback model.</span></div>
-  <div class="box"><b>Event stream</b><span>Every message, thought, tool call, cost and OMS before/after snapshot, as JSONL.</span></div></div>
-<div class="arrow" aria-hidden="true"></div>
-<div class="lane"><p class="lane-h">Tools · MCP server</p>
-  <div class="box dark"><b>{ops} tools for operations, {cust} for clients</b><span>One tool per business action: look up, reroute, split,
-  cancel, return, exchange, refund, note. Least privilege per channel.</span></div>
-  <div class="box guard"><b>Guardrails in the system</b><span>Customer scope, refund above €500 held for a person, a reason on every
-  write, order state machine, audit log. They hold even if the prompt is wrong.</span></div></div>
-<div class="arrow" aria-hidden="true"></div>
-<div class="lane"><p class="lane-h">System of record</p>
-  <div class="box"><b>Order management system</b><span>Orders, lines, stock by location, returns, refunds, policies. A SQLite mock here,
-  a real OMS through adapters in production.</span></div>
-  <div class="box"><b>Audit log</b><span>Actor, tool call, reason and outcome of every attempted change.</span></div></div>
+
+def diagram(n_scen: int, n_lang: int) -> str:
+    """The agent's architecture as HTML: main flow left to right, quality and visibility around it."""
+    return f"""<figure class="arch" role="img" aria-label="Architecture: a request from a channel enters the Claude agent loop on the
+Messages API, which calls tools on an MCP server; every write passes server-side guardrails before reaching the order system.
+Around it, the eval harness, the test suite and the event stream (Agent Theater, back office).">
+<div class="arch-flow">
+  <div class="arch-col"><p class="arch-h"><span>1</span>Channels</p>
+    <div class="abox"><b>Client chat</b><span>Boutique, “My account”. The client’s identity comes from the signed-in session.</span></div>
+    <div class="abox"><b>Operations console</b><span>Fulfilment exceptions, analysts, supervisors.</span></div></div>
+  <div class="arch-link"><i>request</i></div>
+  <div class="arch-col"><p class="arch-h"><span>2</span>Agent loop</p>
+    <div class="abox dark"><b>Claude · Messages API</b><ul>
+      <li>Manual tool-use loop, about 300 lines, no framework</li>
+      <li>Prompt caching: tools + system, then the conversation</li>
+      <li>Adaptive thinking, server-side fallback model</li>
+      <li>System prompt versioned per channel (v1, v2)</li>
+      <li>Tokens, cache hits, latency and cost per call</li></ul></div></div>
+  <div class="arch-link"><i>tool_use</i><i class="back">result</i></div>
+  <div class="arch-col"><p class="arch-h"><span>3</span>MCP server</p>
+    <div class="abox dark"><b>oms-mcp · 14 tools ops / 9 client</b><ul>
+      <li>One tool per business action: 7 reads, 7 writes</li>
+      <li>Strict JSON schemas, descriptions that say what a tool does not do</li>
+      <li>Least privilege: the client channel never sees sourcing tools</li>
+      <li>Errors as <code>{{error, message, hint}}</code></li></ul></div></div>
+  <div class="arch-link"><i>write</i></div>
+  <div class="arch-col"><p class="arch-h"><span>4</span>Guardrails, server side</p>
+    <div class="abox guard"><ul>
+      <li><b>Client scope</b> from the session, never from a tool argument; “not yours” = “not found”</li>
+      <li><b>Refund above €500</b> created as pending: a person approves</li>
+      <li><b>A reason</b> is required on every write</li>
+      <li><b>State machine</b>: no cancel after pick, no reroute after shipping</li>
+      <li><b>Audit log</b> of every attempt, accepted or refused</li></ul></div>
+    <div class="arch-down"></div>
+    <div class="abox"><b>Order management system</b><span>Mock OMS on SQLite, synthetic seed: orders, stock in 40 locations,
+    returns, refunds, policies. A real OMS behind the same tools in production.</span></div></div>
 </div>
-<div class="diagram-foot"><div><b>Back office</b> reads the event stream and the audit log.</div>
-<div><b>Eval harness</b> replays {scen} scenarios and grades the final state of the order system, not the wording.</div></div>"""
+<div class="arch-around"><p class="arch-h">Around the agent</p>
+  <div class="abox"><b>Evals · {n_scen} scenarios</b><span>3 use cases + adversarial, {n_lang} languages. Graded on the final state
+  of the OMS, forbidden tools counted as violations, a calibrated LLM judge for what the database can't see.</span></div>
+  <div class="abox"><b>Tests · pytest, no API key</b><span>OMS rules, MCP server, agent loop with a fake Claude, and every
+  scenario's reference solution replayed on each commit. Anonymisation check in CI.</span></div>
+  <div class="abox"><b>Event stream → Theater and back office</b><span>Every message, thought, tool call, cost and OMS
+  before/after snapshot as JSONL. The site replays recorded runs.</span></div></div>
+<figcaption class="fine">The prompt can be wrong or injected: the rules hold anyway, because they live in the server and the OMS,
+not in the prompt (ADR-003).</figcaption>
+</figure>"""
 
 
 def _pct(s: str) -> str:
@@ -450,10 +493,12 @@ Money must never move without the right approval.</p></div></div>
 and the eval harness supplies the success rate and the model cost per use case. <a href="{REPO_URL}/blob/main/docs/business_case.md">Business case</a></p></div>
 </div></section>
 
-<section id="architecture" class="block alt"><div class="block-h"><p class="kicker">02</p><h2>Architecture</h2></div><div class="block-b">
-<p>Three layers that can each be tested on their own. The agent only ever sees the tool contract; the order system enforces
-the rules; everything the agent does is an event that the back office and the evals can read.</p>
-{DIAGRAM.format(ops=14, cust=9, scen=n_scen)}
+<section id="architecture" class="block alt"><div class="block-h"><p class="kicker">02</p><h2>Architecture</h2></div><div class="block-b arch-intro">
+<p>A request enters a plain loop on the Claude Messages API. The agent only acts through tools on an MCP server, and every
+change passes guardrails enforced by the server and the order system before it lands. Everything it does is an event that the
+back office, the Theater and the evals can read.</p>
+</div><div class="block-b wide">{diagram(n_scen, n_lang)}
+<p><a class="link" href="diagram/">Open the diagram on its own</a></p>
 <p class="fine">Python 3.12, the official Anthropic and MCP SDKs, SQLite, pytest. Synthetic data: {c["orders"]} orders, {c["products"]} SKUs,
 {c["locations"]} locations, {c["customers"]} customers, generated from a fixed seed.</p></div></section>
 
@@ -525,6 +570,14 @@ idempotent writes keyed on the tool call id, the audit log shipped next to the O
 <a href="../back-office/"><span class="kicker">Inspect it</span><b>The back office →</b></a>
 <a href="{REPO_URL}"><span class="kicker">Read it</span><b>Source on GitHub →</b></a></div></div></section>"""
     return page("How it's built", body, "architecture")
+
+
+def build_diagram_page() -> str:
+    n_scen, n_lang = scenario_stats()
+    body = f"""<section class="arch-page"><p class="kicker">Maison Veloce · Order operations agent</p>
+<h1>How the agent is built</h1>{diagram(n_scen, n_lang)}
+<p class="fine"><a class="link" href="../">Back to How it's built</a> · <a class="link" href="{REPO_URL}">Source on GitHub</a></p></section>"""
+    return page("Architecture diagram", body, "architecture", depth=2, cls="arch-solo")
 
 
 # ---------------------------------------------------------------------------- evals
@@ -617,13 +670,14 @@ no rule was broken. <a class="link" href="../architecture/#evals">Methodology</a
 def main() -> None:
     if SITE.exists():
         shutil.rmtree(SITE)
-    for d in ("assets", "boutique", "back-office", "architecture", "evals", "demo", "shop"):
+    for d in ("assets", "boutique", "back-office", "architecture/diagram", "evals", "demo", "shop"):
         (SITE / d).mkdir(parents=True)
     snap = snapshot()
     rep = parse_report(REPORTS / "latest.md")
     blob = json.dumps(site_data(snap, rep), ensure_ascii=False).replace("</", "<\\/")
     (SITE / "assets" / "data.js").write_text(f"window.MV = {blob};\n", encoding="utf-8")
-    shutil.copy(SRC / "assets" / "agent.js", SITE / "assets" / "agent.js")
+    for js in ("agent.js", "home.js"):
+        shutil.copy(SRC / "assets" / js, SITE / "assets" / js)
     shutil.copy(SRC / "site.css", SITE / "site.css")
     shutil.copytree(IMG, SITE / "img")
     for name, folder in (("boutique", "boutique"), ("backoffice", "back-office")):
@@ -634,6 +688,7 @@ def main() -> None:
         "boutique/index.html": shell("Boutique", "boutique"),
         "back-office/index.html": shell("Back office", "backoffice"),
         "architecture/index.html": build_architecture(rep, snap),
+        "architecture/diagram/index.html": build_diagram_page(),
         "evals/index.html": build_evals(rep),
         "demo/index.html": REDIRECT,
         "shop/index.html": REDIRECT,
